@@ -1,0 +1,28 @@
+# Changes
+
+The version number is a simple count, kept in `js/data.js` and shown on the title screen.
+
+## Version 4, 27 December 2026
+
+- Replays show the goal. Before, they played the seconds after it.
+- Your own goals get a second look from behind the net. Tap to skip.
+- Nine goal celebrations with real movement, dealt so they don't repeat, plus one for the winners at full time.
+- The stick stays in the player's hand during celebrations.
+- First version kept on GitHub.
+
+## Version 3, 27 December 2026
+
+- A power move for every player, on the Burst button, from their own purple spot. Three each per game.
+- More falling over, by skaters and goalies.
+- More penalties, up to six a team per game, and a penalty box you can see.
+- An eleventh training drill, for power moves.
+
+## Version 2, 27 December 2026
+
+- The side without the puck backs off and waits more, and chases less.
+- One button for a burst of speed, which becomes Fire when it is earned.
+- Tired players change during play.
+
+## Version 1, 26 December 2026
+
+- First version: quick games, beer league, tournaments, rosters and training.

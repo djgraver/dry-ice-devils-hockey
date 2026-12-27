@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Dry Ice Devils Hockey</title>
+<meta name="claude:search" content="An arcade 3 on 3 inline hockey video game with a mid-1990s console look: low-poly players, wobbly textures and dithered colour. You pass, shoot, deke, pick pockets and check on a roller rink, on a phone, keyboard or gamepad. It has quick games, a beer league season with rosters, a shop and playoffs, four tournaments, a two-player mode and a training session. The main team is the Dry Ice Devils.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Racing+Sans+One&family=Saira+Semi+Condensed:wght@500;600;700;800&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-view="load">
+<canvas id="stage" aria-label="Hockey rink"></canvas>
+
+<div id="hud" hidden>
+  <div id="board">
+    <div class="tm" id="tm0"><img id="lg0" alt=""><b id="ab0"></b><span id="sc0">0</span></div>
+    <div class="mid"><span id="clock">0:00</span><small id="per"></small></div>
+    <div class="tm r" id="tm1"><span id="sc1">0</span><b id="ab1"></b><img id="lg1" alt=""></div>
+    <div id="heatwrap"><i><u id="ht0"></u></i><i><u id="ht1"></u></i></div>
+  </div>
+  <div id="pen" hidden></div>
+  <canvas id="radar" width="96" height="50"></canvas>
+  <div id="coach" hidden><small id="coachn"></small><p id="coacht"></p><i><u id="coachp"></u></i></div>
+  <div id="tag" hidden><div><span id="tagn"></span><i><u id="legs"></u></i><b id="pips"></b><em id="tagp" hidden></em><i id="meter" hidden><u id="mfill"></u></i></div></div>
+  <div id="call" role="status"></div>
+  <div id="big"><img id="bigl" alt=""><div><strong id="bigt"></strong><span id="bigs"></span></div></div>
+  <div id="repl" hidden>Replay<small>Tap to skip</small></div>
+  <button id="pausebtn" data-act="pause" aria-label="Pause"><i></i><i></i></button>
+</div>
+
+<div id="pad">
+  <div id="zone"><div id="base"><div id="knob"></div></div></div>
+  <div id="btns">
+    <button class="tb heat" id="b-heat"><span id="l-heat">Burst</span></button>
+    <button class="tb deke" id="b-deke"><span id="l-deke">Deke</span></button>
+    <button class="tb pass" id="b-pass"><span id="l-pass">Pass</span></button>
+    <button class="tb shoot" id="b-shoot"><span id="l-shoot">Shoot</span></button>
+  </div>
+</div>
+<div id="keys"><b>WASD</b> skate <b>J</b> pass or switch <b>K</b> shoot, dump, check <b>L</b> deke or pick <b>Space</b> burst, power move, fire <b>Esc</b> pause</div>
+
+<main id="panel"><div class="load"><h1>Dry Ice Devils</h1><p id="loadt">Taping sticks</p><i class="bar"><u id="loadb"></u></i></div></main>
+<div id="modal" hidden></div>
+
+<script src="js/crest.js"></script>
+<script src="js/three.min.js"></script>
+<script src="js/data.js"></script>
+<script src="js/sim.js"></script>
+<script src="js/moves.js"></script>
+<script src="js/meta.js"></script>
+<script src="js/art.js"></script>
+<script src="js/gfx.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/input.js"></script>
+<script src="js/match.js"></script>
+<script src="js/ui.js"></script>
+</body>
+</html>
