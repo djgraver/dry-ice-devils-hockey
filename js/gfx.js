@@ -1071,6 +1071,31 @@
           o.rx = -0.5;
           o.hp = 0.1;
           break;
+        case 'block':
+          if (d.rise) break; // one knee down, stick flat along the floor, other arm out wide
+          o.rate = 26;
+          o.crouch = 1;
+          o.pitch = 0.12;
+          o.roll = o.twist = 0;
+          o.lx = 0.42;
+          o.ly = 0;
+          o.lz = -0.24 * hd;
+          o.rx = -0.52;
+          o.ry = 0.07;
+          o.rz = 0.24 * hd;
+          o.lift = -0.03;
+          o.bx = 0.72;
+          o.by = 0.02;
+          o.bz = 1.05 * hd;
+          o.tx = 0.42;
+          o.ty = 0.55;
+          o.tz = 0.05 * hd;
+          o.free = 1;
+          o.hx = 0.3;
+          o.hy = 0.85;
+          o.hz = -0.85 * hd;
+          o.hp = -0.05;
+          break;
         case 'mule': {
           // The Donkey: head back for the bray, then both skates out behind him with the stick planted
           const k = clamp((t - 0.56) / 0.09, 0, 1) * (1 - clamp((t - 0.82) / 0.2, 0, 1)),

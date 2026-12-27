@@ -43,6 +43,7 @@
       pz: P.z,
       dk: s.dk && s.st === 'deke' ? { k: s.dk.k, side: s.dk.side, dur: s.dk.dur } : null,
       fk: s.fk,
+      rise: s.rise > 0,
       ft: s.fallT,
       fv: s.fv,
       fd: 1,
@@ -848,7 +849,7 @@
           ? ['', 'Pass', 'Pick']
           : coming
             ? ['One-T', 'Switch', 'Pick']
-            : ['', 'Switch', 'Pick']; // no contact in inline, so the big button rests until there is a shot on
+            : [S.threat(0) ? 'Block' : '', 'Switch', 'Pick'];
       if (S.phase === 'faceoff' && !this.coach) L.splice(0, 3, 'Draw', 'Draw', 'Draw');
       ['shoot', 'pass', 'deke'].forEach((k, i) => this.set('l-' + k, 'text', L[i]));
       this.set(
@@ -1073,8 +1074,26 @@
             pl('steal');
             if (us(e.s.team)) this.call(pick(L.steal), 'good');
             break;
+          case 'kneel':
+            pl('stop');
+            break;
           case 'block':
             pl('pad');
+            if (e.knee) {
+              this.slow = max(this.slow, 0.22);
+              this.stage.shake = max(this.stage.shake, 0.18);
+              F.burst(10, () => ({
+                x: S.puck.x,
+                y: 0.2 + random() * 0.4,
+                z: S.puck.z,
+                vx: (random() - 0.5) * 5,
+                vy: random() * 3,
+                vz: (random() - 0.5) * 5,
+                l: 0.35,
+                s: 0.08,
+                c: [1, 1, 0.9],
+              }));
+            }
             if (us(e.s.team)) this.call(pick(L.block), 'good');
             break;
           case 'wide':

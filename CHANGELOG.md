@@ -2,6 +2,10 @@
 
 The version number is a simple count, kept in `js/data.js` and shown on the title screen.
 
+## Version 6, 27 December 2026
+
+- Shot block: on defence the big button drops you to one knee across the shooting lane. Hold it to stay down. It stops nearly every shot that comes at you, but you can't move until you are back up.
+
 ## Version 5, 27 December 2026
 
 - Switching players on defence works every time: the closest player first, then the one on the defensive side, then round everyone in turn. Before, the press was often passed straight back to the player you had.

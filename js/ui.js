@@ -534,6 +534,7 @@
           )}</table><h3>Without it</h3><table class="keyt"><tr><th>On defence</th><th>Touch</th><th>Keys</th><th>Pad</th></tr>${[
           ['Switch player', 'Pass', 'J', 'A'],
           ['Pick (steal it)', 'Deke', 'L', 'Y'],
+          ['Block, hold to stay down', 'Shoot', 'K', 'X'],
           ['One-timer, pass coming', 'Shoot', 'K', 'X'],
         ]
           .map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join('')}</tr>`)
@@ -560,7 +561,7 @@
           )
           .join(
             '',
-          )}</table><h3>Worth knowing</h3><p>Let go of a shot in the green for a cleaner strike. Goalies shuffle in steps, so move them sideways first: a pass across, then a one-timer, beats most of them.</p><p>Inline is non-contact, so there are no hits, Wrecking Ball aside. Defend with your stick: get between them and your net, then Pick. Reaching in from behind trips people, and the ref does look up now and then. Switch goes to the closest player first, then the one nearer your net, then round everyone in turn.</p><p>Tired legs are slow legs. Teammates head to the bench on their own, best when you have the puck up the floor, because you are a skater short until they get there. When your own player is gassed, press Switch or skate to the glowing ring by your bench.</p></div>`,
+          )}</table><h3>Worth knowing</h3><p>Let go of a shot in the green for a cleaner strike. Goalies shuffle in steps, so move them sideways first: a pass across, then a one-timer, beats most of them.</p><p>Inline is non-contact, so there are no hits, Wrecking Ball aside. Defend with your stick: get between them and your net, then Pick. When they wind up, Block drops you to one knee across the lane. You cannot move down there, so go early or not at all, and a deke goes straight round you. Reaching in from behind trips people, and the ref does look up now and then. Switch goes to the closest player first, then the one nearer your net, then round everyone in turn.</p><p>Tired legs are slow legs. Teammates head to the bench on their own, best when you have the puck up the floor, because you are a skater short until they get there. When your own player is gassed, press Switch or skate to the glowing ring by your bench.</p></div>`,
       scene: attract,
     },
     options: {

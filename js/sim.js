@@ -262,6 +262,8 @@
         mv: null,
         glue: 0,
         cdBump: 0,
+        cdBlock: 0,
+        rise: 0,
       };
     }
     active(i) {
@@ -710,7 +712,19 @@
       const P = this.puck,
         own = P.owner === s,
         i = s.team;
-      for (const k of ['cdPoke', 'cdDeke', 'immune', 'arm', 'burned', 'ghost', 'bst', 'cdBst', 'glue', 'cdBump'])
+      for (const k of [
+        'cdPoke',
+        'cdDeke',
+        'immune',
+        'arm',
+        'burned',
+        'ghost',
+        'bst',
+        'cdBst',
+        'glue',
+        'cdBump',
+        'cdBlock',
+      ])
         if (s[k] > 0) s[k] -= dt;
       if (s.dekeN > 0) s.dekeN = max(0, s.dekeN - dt * 0.45);
       if (s.out) {
@@ -756,6 +770,21 @@
         case 'poke':
           if (!s.done && s.t > 0.07) this.pokeHit(s);
           if (s.t > 0.3) this.set(s, 'skate');
+          break;
+        case 'block':
+          // down on one knee for as long as the button is held, up to a point, then a moment to get back up
+          mv.x = mv.z = 0;
+          s.spd = max(0, s.spd - 20 * dt);
+          if (s.rise > 0) {
+            s.rise -= dt;
+            if (s.rise <= 0) {
+              s.cdBlock = 0.35;
+              this.set(s, 'skate');
+            }
+          } else {
+            s.h += clamp(wrap(atan2(P.z - s.z, P.x - s.x) - s.h), -5 * dt, 5 * dt);
+            if (s.t > 1.8 || (s.t > 0.4 && !(ctl && this.inp[i].shoot))) s.rise = 0.3;
+          }
           break;
         case 'mule':
           if (s.t > 1.05) this.set(s, 'skate');
@@ -1127,6 +1156,7 @@
       s.got = this.t;
       if (s.ai) s.ai.think = min(s.ai.think, 0.12);
       if (this.human(s.team) && !s.goalie) this.ctrl[s.team] = s;
+      if (s.st === 'block') this.set(s, 'skate');
       if (turn) this.emit('turn', { team: s.team });
       if (turn && this.human(1 - s.team) && this.t - this.swT[1 - s.team] > 0.8) {
         this.seen[1 - s.team] = [];
@@ -1423,12 +1453,13 @@
         const D = hypot(q.x - s.x, q.z - s.z);
         if (D < 2.1) {
           d.burned.add(q);
-          const lunge = q.st === 'poke';
+          const knee = q.st === 'block',
+            lunge = q.st === 'poke' || knee;
           if (!q.mv && this.rand() < (lunge ? 0.92 : 0.38) + 0.4 * (s.a.hnd - q.a.def)) {
             q.burned = lunge ? 1.1 : 0.8;
             q.wary = this.t + 4;
-            if (lunge) this.set(q, 'skate');
-            if (this.rand() < (lunge ? 0.55 : 0.14)) this.fall(q, 1);
+            if (lunge && !knee) this.set(q, 'skate');
+            if (!knee && this.rand() < (lunge ? 0.55 : 0.14)) this.fall(q, 1);
             this.addHeat(s.team, 14);
             this.emit('burn', { s, q });
           }
@@ -1639,6 +1670,23 @@
       this.ctrl[i] = A[0];
       this.emit('switch', { s: A[0] });
     }
+    // Is it theirs, or on its way at us? That is when the big button drops you to a knee.
+    threat(i) {
+      const P = this.puck,
+        o = P.owner,
+        last = P.shot ? P.shot.s : P.last;
+      return o ? o.team !== i && !o.goalie : !!last && last.team !== i;
+    }
+    block(s) {
+      if (s.cdBlock > 0 || !['skate', 'follow'].includes(s.st)) return;
+      this.set(s, 'block');
+      s.rise = 0;
+      s.bst = 0;
+      s.r.legs = max(0, s.r.legs - 3);
+      const P = this.puck;
+      s.h += clamp(wrap(atan2(P.z - s.z, P.x - s.x) - s.h), -1.2, 1.2);
+      this.emit('kneel', { s });
+    }
     humanSkater(s, dt) {
       const i = s.team,
         I = this.inp[i],
@@ -1646,6 +1694,11 @@
         x = I.x || 0,
         z = I.z || 0,
         own = P.owner === s;
+      if (s.st === 'block' && !own) {
+        const q = this.pressed(i, 'heat') && this.power(i, s); // the goalie's Wall still works from down there
+        if (q) this.usePower(i, q);
+        return { x: 0, z: 0, hus: false };
+      }
       if (this.pressed(i, 'heat')) {
         const q = this.power(i, s);
         if (q) {
@@ -1683,7 +1736,7 @@
           if (mine) {
             s.arm = 0.8;
             this.emit('arm', { s });
-          }
+          } else if (this.threat(i)) this.block(s);
         } else if (this.pressed(i, 'deke')) this.poke(s);
         else if (this.pressed(i, 'pass')) {
           const g = P.owner;
@@ -2274,6 +2327,23 @@
         this.whistle('stuck', q[0], q[1]);
         return;
       }
+      // someone down on a knee in the lane: wider than a man standing there, and it nearly always hits something
+      if (P.shot && P.shot.pw == null && P.y < 1.15)
+        for (const s of this.sk)
+          if (
+            s.st === 'block' &&
+            s.t > 0.06 &&
+            !(s.rise > 0) &&
+            s.team !== P.shot.s.team &&
+            !P.shot.blk.has(s) &&
+            hypot(P.x - s.x, P.z - s.z) < 1.25
+          ) {
+            P.shot.blk.add(s);
+            if (this.rand() < 0.86 + 0.1 * s.a.def) {
+              this.blocked(s, true);
+              return;
+            }
+          }
       if (P.cd > 0) return;
       // pickup
       const v = hypot(P.vx, P.vz);
@@ -2302,14 +2372,7 @@
           if (!mine && !P.shot.blk.has(s) && hypot(P.x - s.x, P.z - s.z) < 0.72) {
             P.shot.blk.add(s);
             if (this.rand() < 0.42 + 0.3 * s.a.def) {
-              this.emit('block', { s });
-              P.vx *= -0.25;
-              P.vz = P.vz * 0.4 + (this.rand() - 0.5) * 6;
-              P.vy = 1;
-              P.shot = null;
-              P.last = s;
-              P.cd = 0.12;
-              this.addHeat(s.team, 6);
+              this.blocked(s, false);
               return;
             }
           } else if (
@@ -2344,6 +2407,18 @@
         this.emit('pickup', { s: best });
         this.give(best);
       }
+    }
+    blocked(s, knee) {
+      const P = this.puck,
+        dead = knee && this.rand() < 0.6; // drops at his skates, or comes off him
+      this.emit('block', { s, knee });
+      P.vx *= dead ? -0.06 : -0.25;
+      P.vz = P.vz * (dead ? 0.1 : 0.4) + (this.rand() - 0.5) * (dead ? 1.5 : 6);
+      P.vy = dead ? 0 : 1;
+      P.shot = null;
+      P.last = s;
+      P.cd = 0.12;
+      this.addHeat(s.team, knee ? 14 : 6);
     }
     stepPuck(h) {
       const P = this.puck,

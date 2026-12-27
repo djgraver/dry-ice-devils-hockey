@@ -95,10 +95,10 @@ for (let n = 0; n < N; n++) {
           inp.deke = true;
           holdK = 'deke';
           hold = 3;
-        } else if (d < 2.4 && rnd() < 0.12) {
+        } else if (t.st === 'windup' && d < 5 && rnd() < 0.3 + 0.5 * skill) {
           inp.shoot = true;
           holdK = 'shoot';
-          hold = 3;
+          hold = 40;
         } else if (d > 7 && rnd() < 0.4) {
           inp.pass = true;
           holdK = 'pass';

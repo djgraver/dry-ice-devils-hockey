@@ -94,6 +94,7 @@ const [tag, w, h, touch, mode, seed] = process.argv.slice(2);
         key('Space', c.r.legs > 35);
         const d = H(P.x - c.x, P.z - c.z);
         if (d < 1.9 && r() < 0.55) btn('KeyL', 3);
+        else if (t.st === 'windup' && d < 5) btn('KeyK', 40);
         else if (d > 7 && r() < 0.4) btn('KeyJ', 3);
       } else if (!P.owner) {
         go(P.x + P.vx * 0.25, P.z + P.vz * 0.25);

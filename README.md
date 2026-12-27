@@ -17,7 +17,7 @@ Teams other than the Dry Ice Devils have made-up players, and all faces are made
 |---|---|---|---|
 | Skate | Stick | WASD or arrows | Left stick |
 | Pass, or switch player | Pass | J | A |
-| Shoot or dump | Shoot | K | X |
+| Shoot or dump, or block a shot | Shoot | K | X |
 | Deke, or pick the puck | Deke | L | Y |
 | Burst, power move or fire | Burst | Space | RT |
 | Win the draw | Any button, as the ring closes on the dot | J, K or L | A, X or Y |
