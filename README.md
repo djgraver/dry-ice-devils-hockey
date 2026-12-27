@@ -2,7 +2,7 @@
 
 Arcade 3 on 3 inline hockey with goalies, in a mid-1990s console style. It runs in the browser on a phone, a keyboard or a gamepad.
 
-Play it at https://djgraver.github.io/dry-ice-devils-hockey/ once GitHub Pages is turned on for the `main` branch.
+Play it at https://djgraver.github.io/dry-ice-devils-hockey/. The page updates by itself after each push to `main`.
 
 - Quick games on four rinks, a beer league season with a shop and finals, four tournaments, and two players on one screen
 - Three periods, face-offs, passing, shooting, dekes, picks, bursts, fire, changes on the fly, penalties. No hitting: inline is non-contact
