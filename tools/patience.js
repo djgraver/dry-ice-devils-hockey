@@ -1,5 +1,5 @@
 // How hard do they come at you? A person takes the puck and stands still at three spots; time how long before the first
-// stick or body check, and how close they sit. node tools/patience.js [tries] [diff]
+// stick, and how close they sit. node tools/patience.js [tries] [diff]
 const path = require('path');
 require(path.join(__dirname, '../js/data.js'));
 require(process.env.SIMJS || path.join(__dirname, '../js/sim.js'));
@@ -47,7 +47,7 @@ for (const diff of D)
             if (d < 2) in2++;
           }
         }
-        if (s.ev.some((e) => (e.type === 'poke' || e.type === 'checktry') && e.s.team === 1)) {
+        if (s.ev.some((e) => e.type === 'poke' && e.s.team === 1)) {
           hit = t / 60;
           break;
         }

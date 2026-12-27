@@ -2,6 +2,15 @@
 
 The version number is a simple count, kept in `js/data.js` and shown on the title screen.
 
+## Version 5, 27 December 2026
+
+- Switching players on defence works every time: the closest player first, then the one on the defensive side, then round everyone in turn. Before, the press was often passed straight back to the player you had.
+- No more hits, for either side. Wrecking Ball is the one exception. The big button rests on defence.
+- Three periods, and they are called periods.
+- Face-offs show when to press: a ring closes on the dot as the puck lands, and turns green. A little early now counts.
+- Mal Moss replaces Jo Tesoriero, with his own power move, The Donkey.
+- Heads tilt the right way in celebrations, up when they look up.
+
 ## Version 4, 27 December 2026
 
 - Replays show the goal. Before, they played the seconds after it.

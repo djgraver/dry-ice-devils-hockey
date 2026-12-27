@@ -117,7 +117,6 @@
       if (hard) {
         q.px = s.vx * 0.8;
         q.pz = s.vz * 0.8;
-        this.stats[s.p.id].h++;
         this.emit('hit', { s, o: q, big: true });
       }
       if (this.rand() < p) this.fall(q, hard ? 1.6 : 1.1);
@@ -387,6 +386,50 @@
         s.mv = null;
         this.fire1(s, 0.92, { k: 'dangle', az: -sign(gz || 1) * d * R.GW * 0.5, ay: 0.25, sp: 15 });
       }
+    } else if (m.k === 'donkey') {
+      // backs all the way to the front of the net with the puck in front of him, brays, and kicks it out behind
+      const g = this.goalies[1 - i],
+        KICK = 0.62;
+      if (!m.side) m.side = sign(s.z * d || 1);
+      const dx = 17 * d - s.x,
+        dz = m.side * 0.7 * d - s.z,
+        l = hypot(dx, dz) || 0.01;
+      const want = !m.n && l > 2.2 ? atan2(-dz, -dx) : atan2(s.z, s.x - d * R.GL);
+      s.h += clamp(wrap(want - s.h), -8 * dt, 8 * dt);
+      if (!m.n) {
+        s.spd = 4;
+        s.vx = (dx / l) * 6.2;
+        s.vz = (dz / l) * 6.2;
+        s.x += s.vx * dt;
+        s.z += s.vz * dt;
+        s.phase -= dt * 10;
+        this.flatten(s, 1.5, 0.3);
+        this.carry(s, dt);
+        if (l < 0.3 || m.t > 1.7) {
+          m.n = 1;
+          this.set(s, 'mule');
+          this.emit('bray', { s });
+        }
+        return;
+      }
+      s.spd = s.vx = s.vz = 0;
+      const f = lerp(0.8, 0.05, clamp((s.t - 0.32) / 0.28, 0, 1)); // drags it back between his skates
+      P.x = s.x + cos(s.h) * f;
+      P.z = s.z + sin(s.h) * f;
+      P.y = 0.05;
+      P.vx = P.vz = P.vy = 0;
+      if (s.t < KICK) return;
+      const h = s.h;
+      s.mv = null;
+      this.fire1(s, 0.84, {
+        k: 'donkey',
+        az: (g.z > 0 ? -1 : 1) * R.GW * (0.35 + this.rand() * 0.4),
+        ay: 0.25 + this.rand() * 0.6,
+        sp: 17,
+      });
+      this.set(s, 'mule');
+      s.t = KICK;
+      s.h = h; // still facing the wrong way
     } else if (m.k === 'thread') {
       // through everybody to whoever can get to the slot, who hits it first time
       const side = -sign(s.z * d || 1),

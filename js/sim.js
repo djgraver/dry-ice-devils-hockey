@@ -13,6 +13,7 @@
   };
 
   const R = { L: 25, W: 12.5, C: 6.5, GL: 20.6, GW: 1.25, GH: 1.45, GD: 1.15 };
+  const LEAD = 0.8; // seconds a face-off ring takes to close
   const DT = 1 / 60;
   const BENCH = [-4.6, -(R.W - 0.55)]; // where changes happen: far boards, each side on its own half
   const CELE = ['pump', 'knee', 'ride', 'guitar', 'glass', 'bow', 'spin', 'row', 'disco']; // goal celebrations, dealt like cards so they don't repeat
@@ -79,7 +80,7 @@
   class Sim {
     constructor(o) {
       this.o = Object.assign(
-        { len: 120, halves: 2, diff: 1, refs: 1, humans: [0], ot: true, seed: 1, practice: null },
+        { len: 120, periods: 3, diff: 1, refs: 1, humans: [0], ot: true, seed: 1, practice: null },
         o,
       );
       this.rand = root.DATA.rng(this.o.seed);
@@ -96,6 +97,9 @@
       this.penN = [0, 0];
       this.off = [];
       this.subT = [0, 0];
+      // swT, seen: when each side last pressed Switch, and who they have been through since
+      this.swT = [-9, -9];
+      this.seen = [[], []];
       this.pcd = [0, 0];
       this.pwN = [0, 0];
       this.streak = [0, 0];
@@ -125,7 +129,6 @@
             g: 0,
             a: 0,
             s: 0,
-            h: 0,
             k: 0,
             pim: 0,
             dk: 0,
@@ -238,7 +241,6 @@
         charge: 0,
         cdPoke: 0,
         cdDeke: 0,
-        cdHit: 0,
         immune: 0,
         dekeN: 0,
         arm: 0,
@@ -502,7 +504,7 @@
     }
     nextPeriod() {
       this.period++;
-      this.clock = this.period > this.o.halves ? 0 : this.o.len;
+      this.clock = this.period > this.o.periods ? 0 : this.o.len;
       for (const t of this.teams)
         for (const k in t.roster) {
           t.roster[k].legs = t.roster[k].cap = 100;
@@ -515,7 +517,7 @@
           }
         });
       this.startFaceoff(0, 0, 1.4);
-      if (this.period > this.o.halves) {
+      if (this.period > this.o.periods) {
         this.otT = 0;
         this.emit('ot', {});
       }
@@ -581,7 +583,7 @@
       if (this.phase === 'faceoff') this.tickFaceoff(dt);
       else if (this.phase === 'play') {
         if (!this.o.practice) {
-          if (this.period <= this.o.halves) {
+          if (this.period <= this.o.periods) {
             const was = this.clock;
             this.clock = max(0, this.clock - dt);
             if (was > 10 && this.clock <= 10) this.emit('ten', {});
@@ -615,20 +617,21 @@
       }
 
       this.tickSubs(dt);
+      for (const i of [0, 1]) this.tickSwitch(i);
       for (const s of this.sk) this.tickSkater(s, dt);
       this.collide();
       for (const g of this.goalies) this.tickGoalie(g, dt);
       this.tickPuck(dt);
     }
     horn() {
-      const reg = this.period >= this.o.halves,
+      const reg = this.period >= this.o.periods,
         tie = this.score[0] === this.score[1];
       this.emit('horn', { period: this.period });
       if (reg && (!tie || !this.o.ot)) {
         this.finish();
         return;
       }
-      this.phase = 'half';
+      this.phase = 'break';
       this.pt = 0;
       this.puck.owner = null;
     }
@@ -650,40 +653,47 @@
         return;
       }
       if (!this.dropped) {
+        // the puck lands at dropAt. A ring closes on the dot over the last LEAD seconds (match.js), so the moment can be seen coming
+        const left = this.dropAt - this.pt,
+          fall = 0.362;
+        P.y = left < fall ? max(0.05, 1.1 - 8 * (fall - left) * (fall - left)) : 1.1;
+        for (const at of [LEAD, LEAD / 2]) if (left <= at && left + dt > at) this.emit('steady', {});
         [0, 1].forEach((i) => {
-          if (this.human(i) && ['pass', 'shoot', 'deke'].some((k) => this.pressed(i, k)) && this.pt > 0.35)
-            this.fo[i] = 9;
-        }); // jumped early
-        if (this.pt >= this.dropAt) {
+          if (
+            this.fo[i] == null &&
+            this.human(i) &&
+            left < LEAD &&
+            ['pass', 'shoot', 'deke'].some((k) => this.pressed(i, k))
+          )
+            this.fo[i] = left < 0.13 ? left : 9;
+        }); // a touch early is as good as a touch late; any more is jumping it
+        if (left <= 0) {
           this.dropped = true;
           this.dropT = 0;
-          P.vy = 0;
+          P.y = 0.05;
           this.emit('drop', {});
-          this.foAI = [0, 1].map((i) => {
-            const a = A[i].a;
-            return 0.2 + this.rand() * 0.3 - 0.08 * a.hnd - 0.03 * this.diffFor(i);
-          });
+          this.foAI = [0, 1].map(
+            (i) => [0.24, 0.17, 0.11, 0.06][this.diffFor(i)] + this.rand() * 0.2 - 0.05 * A[i].a.hnd,
+          );
         }
         return;
       }
       this.dropT += dt;
-      P.vy -= 16 * dt;
-      P.y = max(0.05, P.y + P.vy * dt);
       [0, 1].forEach((i) => {
         if (this.fo[i] != null) return;
         if (this.human(i)) {
           if (['pass', 'shoot', 'deke'].some((k) => this.pressed(i, k))) this.fo[i] = this.dropT;
         } else if (this.dropT > this.foAI[i]) this.fo[i] = this.foAI[i];
       });
-      const done = this.fo.map((v) => v != null && v < 9);
+      const done = this.fo.map((v) => v != null && v < 9 && v <= this.dropT);
       if (done[0] || done[1] || this.dropT > 0.75) {
-        const v = this.fo.map((q) => (q == null ? 5 : q));
+        const v = this.fo.map((q, i) => (q == null || (q < 9 && !done[i]) ? 5 : q));
         const w = v[0] === v[1] ? (this.rand() < 0.5 ? 0 : 1) : v[0] < v[1] ? 0 : 1;
         const s = A[w],
           mates = this.active(w).slice(1);
         this.phase = 'play';
         P.y = 0.05;
-        this.emit('fowin', { team: w, clean: done[w] && v[w] < 0.2, early: this.fo[1 - w] === 9 ? 1 - w : -1 });
+        this.emit('fowin', { team: w, clean: done[w] && v[w] < 0.08, early: this.fo[1 - w] === 9 ? 1 - w : -1 });
         P.last = s;
         if (mates.length) {
           const m = mates[floor(this.rand() * mates.length)];
@@ -700,19 +710,7 @@
       const P = this.puck,
         own = P.owner === s,
         i = s.team;
-      for (const k of [
-        'cdPoke',
-        'cdDeke',
-        'cdHit',
-        'immune',
-        'arm',
-        'burned',
-        'ghost',
-        'bst',
-        'cdBst',
-        'glue',
-        'cdBump',
-      ])
+      for (const k of ['cdPoke', 'cdDeke', 'immune', 'arm', 'burned', 'ghost', 'bst', 'cdBst', 'glue', 'cdBump'])
         if (s[k] > 0) s[k] -= dt;
       if (s.dekeN > 0) s.dekeN = max(0, s.dekeN - dt * 0.45);
       if (s.out) {
@@ -734,7 +732,7 @@
           return;
         }
         s.mv = null;
-        if (s.st === 'windup') this.set(s, 'skate');
+        if (s.st === 'windup' || s.st === 'mule') this.set(s, 'skate');
       }
       let mv = { x: 0, z: 0, hus: false };
       const live = this.phase === 'play',
@@ -759,17 +757,10 @@
           if (!s.done && s.t > 0.07) this.pokeHit(s);
           if (s.t > 0.3) this.set(s, 'skate');
           break;
-        case 'check':
-          if (s.t < 0.26) {
-            s.px = cos(s.h) * 4.4;
-            s.pz = sin(s.h) * 4.4;
-          }
-          if (s.t > 0.42) {
-            const miss = !s.done;
-            this.set(s, 'skate');
-            if (miss) this.slip(s, 0.32, 'miss');
-          }
-          break; // all that weight and nobody there
+        case 'mule':
+          if (s.t > 1.05) this.set(s, 'skate');
+          mv.x = mv.z = 0;
+          break; // The Donkey: still has a leg in the air
         case 'fall':
           if (s.t > (s.fallT || 1.15)) this.set(s, 'skate');
           mv.x = mv.z = 0;
@@ -1021,10 +1012,6 @@
             dz = b.z - a.z,
             d = hypot(dx, dz) || 0.01,
             rr = a.st === 'fall' || b.st === 'fall' ? 0.6 : 0.92;
-          if (a.team !== b.team) {
-            if (a.st === 'check' && !a.done && d < 1.25) this.checkHit(a, b);
-            else if (b.st === 'check' && !b.done && d < 1.25) this.checkHit(b, a);
-          }
           if (d < rr && this.phase === 'play' && !(a.cdBump > 0) && !(b.cdBump > 0)) {
             // two bodies meeting at speed: somebody usually goes down
             const rel = hypot(a.vx - b.vx, a.vz - b.vz);
@@ -1036,7 +1023,7 @@
                 this.emit('bump', { s: soft === a ? b : a, o: soft });
                 this.slip(soft === a ? b : a, 0.2, 'crash');
                 const hard = soft === a ? b : a;
-                if (P.owner !== hard && this.rand() < [0, 0.07, 0.14][this.o.refs]) this.penalty(hard, 'Charging');
+                if (P.owner !== hard && this.rand() < [0, 0.07, 0.14][this.o.refs]) this.penalty(hard, 'Body contact');
               }
             }
           }
@@ -1141,7 +1128,10 @@
       if (s.ai) s.ai.think = min(s.ai.think, 0.12);
       if (this.human(s.team) && !s.goalie) this.ctrl[s.team] = s;
       if (turn) this.emit('turn', { team: s.team });
-      if (turn && this.human(1 - s.team)) this.pickDefender(1 - s.team);
+      if (turn && this.human(1 - s.team) && this.t - this.swT[1 - s.team] > 0.8) {
+        this.seen[1 - s.team] = [];
+        this.pickDefender(1 - s.team);
+      } // unless they have just picked for themselves
       if (!s.goalie && s.arm > 0 && this.inOffence(s, -2)) {
         s.charge = 0.78;
         this.shoot(s, true);
@@ -1346,7 +1336,7 @@
       return true;
     }
 
-    /* ---------------- deke, pick, check ---------------- */
+    /* ---------------- deke, pick ---------------- */
     deke(s, ix, iz) {
       if (s.cdDeke > 0 || !['skate', 'follow', 'windup'].includes(s.st)) return false;
       const rel = hypot(ix, iz) > 0.3 ? wrap(atan2(iz, ix) - s.h) : 0;
@@ -1433,11 +1423,11 @@
         const D = hypot(q.x - s.x, q.z - s.z);
         if (D < 2.1) {
           d.burned.add(q);
-          const lunge = q.st === 'poke' || q.st === 'check';
+          const lunge = q.st === 'poke';
           if (!q.mv && this.rand() < (lunge ? 0.92 : 0.38) + 0.4 * (s.a.hnd - q.a.def)) {
             q.burned = lunge ? 1.1 : 0.8;
             q.wary = this.t + 4;
-            if (q.st === 'poke') this.set(q, 'skate');
+            if (lunge) this.set(q, 'skate');
             if (this.rand() < (lunge ? 0.55 : 0.14)) this.fall(q, 1);
             this.addHeat(s.team, 14);
             this.emit('burn', { s, q });
@@ -1563,63 +1553,6 @@
       this.loose(s);
       this.emit('fall', { s });
     }
-    check(s) {
-      if (s.cdHit > 0 || !['skate', 'follow'].includes(s.st)) return;
-      s.cdHit = 1.05;
-      const q = this.sk
-        .filter((o) => o.team !== s.team && !o.out && o.st !== 'fall')
-        .map((o) => ({ o, d: hypot(o.x - s.x, o.z - s.z) }))
-        .sort((a, b) => a.d - b.d)[0];
-      if (q && q.d < 3.2) s.h += clamp(wrap(atan2(q.o.z - s.z, q.o.x - s.x) - s.h), -1, 1);
-      this.set(s, 'check');
-      this.emit('checktry', { s });
-    }
-    checkHit(s, o) {
-      if (o.st === 'fall') return;
-      s.done = true;
-      if (o.mv || o.glue > 0) {
-        this.fall(s, 1.2);
-        this.emit('bump', { s: o, o: s });
-        return;
-      }
-      const P = this.puck,
-        has = P.owner === o;
-      if (o.st === 'deke' && o.immune > 0) {
-        this.fall(s, 0.9);
-        this.addHeat(o.team, 12);
-        this.emit('burn', { s: o, q: s });
-        return;
-      }
-      const v = max(0, (s.vx - o.vx) * cos(s.h) + (s.vz - o.vz) * sin(s.h)),
-        pw =
-          v * 0.085 +
-          0.45 * (s.a.phy - o.a.phy) +
-          0.22 +
-          (this.fire[s.team] > 0 ? 0.25 : 0) -
-          (this.fire[o.team] > 0 ? 0.3 : 0);
-      const ux = cos(s.h),
-        uz = sin(s.h);
-      if (this.rand() < pw) {
-        this.stats[s.p.id].h++;
-        o.px = ux * 8;
-        o.pz = uz * 8;
-        this.fall(o, 1.3);
-        this.addHeat(s.team, 12);
-        this.emit('hit', { s, o, big: v > 6 });
-        s.spd *= 0.4;
-        const late = !has && P.last !== o && P.passTo !== o,
-          behind = cos(wrap(s.h - o.h)) > 0.8 && v > 5.5;
-        if (this.rand() < [0, 1, 1.6][this.o.refs] * (late ? 0.5 : behind ? 0.4 : 0.1))
-          this.penalty(s, late ? 'Interference' : behind ? 'Hit from behind' : 'Roughing');
-      } else {
-        o.px = ux * 4;
-        o.pz = uz * 4;
-        s.px = -ux * 2;
-        s.pz = -uz * 2;
-        if (has && this.rand() < 0.3) this.loose(o);
-        this.emit('bump', { s, o });
-      }
-    }
     penalty(s, why) {
       const i = s.team;
       if (
@@ -1657,6 +1590,40 @@
     }
 
     /* ---------------- human control ---------------- */
+    // The Switch button. First press: the closest to the puck. Next: whoever is on the defensive side. After that, round
+    // everyone in turn, so a press always gives you somebody new. A pause starts again from the closest.
+    // Runs once a tick, before the skaters move: done inside their loop, the next man would see the same press and pass it on.
+    tickSwitch(i) {
+      const P = this.puck,
+        own = P.owner;
+      if (!this.human(i) || this.o.auto || this.phase !== 'play' || !this.pressed(i, 'pass')) return;
+      if (own && own.team === i) return; // that is a pass
+      const me = this.ctrl[i],
+        d = this.dir(i),
+        T = own || P,
+        x = T.x + (T.vx || 0) * 0.25,
+        z = T.z + (T.vz || 0) * 0.25,
+        far = (s) => hypot(x - s.x, z - s.z),
+        ready = (s) => !s.chg && s.st !== 'fall' && !(s.hop > 0),
+        rest = this.active(i).filter((s) => s !== me);
+      if (!rest.length) return;
+      if (this.t - this.swT[i] > 1.2) this.seen[i] = [];
+      this.swT[i] = this.t;
+      const been = (this.seen[i] = this.seen[i].filter((r) => !me || r !== me.r).concat(me ? [me.r] : [])); // newest last
+      // people on their feet, or failing that one on his way to the bench, or one on the floor
+      const pool = [ready, (s) => s.st !== 'fall', () => true].map((f) => rest.filter(f)).find((l) => l.length);
+      pool.sort((a, b) => far(a) - far(b));
+      const fresh = pool.filter((s) => !been.includes(s.r)),
+        near = fresh[0] === pool[0] && !(me && ready(me) && far(me) < far(pool[0])) ? fresh[0] : null;
+      const s =
+        near ||
+        fresh.find((s) => (x - s.x) * d > 0.5) ||
+        fresh[0] ||
+        pool.sort((a, b) => been.indexOf(a.r) - been.indexOf(b.r))[0];
+      s.chg = false;
+      this.ctrl[i] = s;
+      this.emit('switch', { s, by: true });
+    }
     pickDefender(i, next) {
       const P = this.puck,
         d = this.dir(i),
@@ -1716,12 +1683,11 @@
           if (mine) {
             s.arm = 0.8;
             this.emit('arm', { s });
-          } else this.check(s);
+          }
         } else if (this.pressed(i, 'deke')) this.poke(s);
         else if (this.pressed(i, 'pass')) {
           const g = P.owner;
           if (g && g.goalie && g.team === i) g.want = [x, z];
-          else this.pickDefender(i, true);
         }
       }
       let mx = x,
@@ -1909,7 +1875,7 @@
         lv = this.diffFor(i);
       if (A.mc === c && (A.mt || 0) > this.t) return;
       const lead = this.score[i] - this.score[1 - i],
-        late = this.period >= this.o.halves && this.clock < 40,
+        late = this.period >= this.o.periods && this.clock < 40,
         back = this.avail(i).some((q) => q !== s && q.st !== 'fall' && (c.x - q.x) * d > 1.5);
       const held = this.t - (c.got || -9),
         p =
@@ -1975,13 +1941,6 @@
             )
               this.poke(s);
             else if (press && pd < 1.5 && behind && this.rand() < 0.16) this.poke(s);
-            else if (
-              press &&
-              dist < 2.1 &&
-              this.rand() < (0.05 + 0.17 * s.a.phy) * (0.6 + lv * 0.25) &&
-              cos(wrap(atan2(c.z - s.z, c.x - s.x) - s.h)) > 0.6
-            )
-              this.check(s);
             else if (behind && dist < 5 && gd < 15 && s.r.legs > 30 && this.rand() < [0.04, 0.08, 0.13, 0.2][lv])
               this.burst(s);
             if (s.st !== was) {
@@ -2606,7 +2565,7 @@
       this.phase = 'goal';
       this.pt = 0;
       this.net = this.dir(i);
-      const over = this.period > this.o.halves;
+      const over = this.period > this.o.periods;
       if (over) this.over = true;
       if (this.pen[1 - i]) this.endPenalty(1 - i);
       this.goalInfo = {
@@ -2619,7 +2578,7 @@
         perfect: S && S.perfect,
         dist: S ? hypot(this.dir(i) * R.GL - S.x0, S.z0) : 0,
         a: this.rand() * 6,
-        style: this.nextCele(),
+        style: S && S.kind === 'donkey' ? 'ride' : this.nextCele(), // rides off on it
         side: s && abs(s.z) > 0.3 ? sign(s.z) : this.rand() < 0.5 ? -1 : 1,
         face: this.dir(i) > 0 ? 2.25 : 0.89,
         high: y > 0.8,
@@ -2650,7 +2609,7 @@
         p = exp(-l),
         s = p,
         u = rnd();
-      while (u > s && k < 12) {
+      while (u > s && k < 16) {
         k++;
         p *= l / k;
         s += p;
@@ -2658,8 +2617,8 @@
       return k;
     };
     const e = (ra - rb) * 0.045;
-    let a = pois(clamp(3.4 * exp(e), 0.7, 9)),
-      b = pois(clamp(3.4 * exp(-e), 0.7, 9)),
+    let a = pois(clamp(5 * exp(e), 1, 13)),
+      b = pois(clamp(5 * exp(-e), 1, 13)),
       ot = false;
     if (a === b) {
       ot = true;
@@ -2669,5 +2628,5 @@
     return { a, b, ot };
   }
 
-  root.SIM = { Sim, R, DT, BENCH, CELE, rink, wrap, clamp, lerp, quick, DOTS };
+  root.SIM = { Sim, R, DT, LEAD, BENCH, CELE, rink, wrap, clamp, lerp, quick, DOTS };
 })(typeof window !== 'undefined' ? window : globalThis);

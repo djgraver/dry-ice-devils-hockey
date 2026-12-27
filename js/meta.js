@@ -27,6 +27,8 @@
     const f = fresh();
     const s = Object.assign(f, o);
     s.set = Object.assign(fresh().set, o.set || {});
+    const mal = s.edits && s.edits.did22;
+    if (mal && mal.name === 'Jo Tesoriero') delete mal.name; // Mal Moss took this spot in version 5; keep the other edits
     return s;
   };
   M.load = function () {
@@ -261,13 +263,12 @@
     const T = M.myTeam();
     for (const st of Object.values(R.stats)) {
       if (st.team !== 0) continue;
-      const c = (L.stats[st.id] = L.stats[st.id] || { g: 0, a: 0, gp: 0, k: 0, h: 0, sv: 0, ga: 0 });
+      const c = (L.stats[st.id] = L.stats[st.id] || { g: 0, a: 0, gp: 0, k: 0, sv: 0, ga: 0 });
       if (st.pos === 'G' || st.gp) c.gp++;
-      ['g', 'a', 'k', 'h', 'sv', 'ga'].forEach((k) => (c[k] += st[k]));
+      ['g', 'a', 'k', 'sv', 'ga'].forEach((k) => (c[k] += st[k]));
       const p = T.players.find((q) => q.id === st.id);
       if (!p) continue;
-      const xp =
-        p.pos === 'G' ? st.sv * 4 + (win ? 25 : 8) : st.g * 22 + st.a * 15 + st.k * 6 + st.h * 5 + (win ? 14 : 6);
+      const xp = p.pos === 'G' ? st.sv * 4 + (win ? 25 : 8) : st.g * 22 + st.a * 15 + st.k * 6 + (win ? 14 : 6);
       L.xp[p.id] = (L.xp[p.id] || 0) + xp;
       while (L.xp[p.id] >= 100) {
         L.xp[p.id] -= 100;

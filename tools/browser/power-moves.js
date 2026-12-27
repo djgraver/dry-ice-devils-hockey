@@ -10,6 +10,7 @@ const T = {
   wreck: [0, 15, 35, 60],
   thread: [0, 30, 55, 75],
   dangle: [0, 35, 75, 100],
+  donkey: [0, 40, 85, 105, 125, 137, 143, 149, 156, 170, 210, 260],
   wall: [0, 15, 40, 90],
 };
 (async () => {
@@ -31,8 +32,10 @@ const T = {
         while (S.phase !== 'play' && q++ < 900) m.frame(1 / 60);
         step(30);
         const T = S.teams[0],
-          r = Object.values(T.roster).find((r) => r.p.pow === k);
+          r = Object.values(T.roster).find((r) => r.p.pow === k) || Object.values(T.roster)[0];
+        if (r.p.pow !== k) r.p = { ...r.p, pow: k };
         let me = S.sk.find((s) => s.r === r);
+        if (me) me.p = r.p;
         if (k !== 'wall' && !me) {
           const o = S.sk.find((s) => s.team === 0);
           me = S.swap ? null : null;

@@ -64,7 +64,7 @@ const [tag, w, h, touch, mode, seed] = process.argv.slice(2);
         P = S.puck;
       if (hold > 0 && --hold === 0) key(hk, false);
       if (m.state === 'replay' || S.phase === 'goal') return;
-      if (S.phase === 'faceoff' && S.dropped && S.dropT > 0.22 && !hold) btn('KeyJ', 4);
+      if (S.phase === 'faceoff' && S.dropAt - S.pt < 0.04 && !hold) btn('KeyJ', 4);
       if (S.phase !== 'play' || !c || k < next || hold) return;
       next = k + 16 * (0.7 + r() * 0.6);
       if (m.pq && r() < 0.5) {
@@ -94,7 +94,6 @@ const [tag, w, h, touch, mode, seed] = process.argv.slice(2);
         key('Space', c.r.legs > 35);
         const d = H(P.x - c.x, P.z - c.z);
         if (d < 1.9 && r() < 0.55) btn('KeyL', 3);
-        else if (d < 2.4 && r() < 0.12) btn('KeyK', 3);
         else if (d > 7 && r() < 0.4) btn('KeyJ', 3);
       } else if (!P.owner) {
         go(P.x + P.vx * 0.25, P.z + P.vz * 0.25);

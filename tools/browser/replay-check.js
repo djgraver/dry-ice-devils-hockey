@@ -13,7 +13,7 @@ const { open } = require('./open.js');
       S.rand = DATA.rng(7);
       S.o.auto = true;
       m.state = 'play';
-      m.o.onHalf = (q, go) => go();
+      m.o.onBreak = (q, go) => go();
       m.o.onEnd = () => {};
       const d = m.draw;
       m.draw = () => {};

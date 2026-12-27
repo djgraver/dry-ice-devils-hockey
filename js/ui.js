@@ -216,7 +216,7 @@
         [1, 'Fair'],
         [2, 'Tough'],
         [3, 'Brutal'],
-      ])}</div><div class="opt"><span>Each half</span>${seg('len', S.len, [
+      ])}</div><div class="opt"><span>Each period</span>${seg('len', S.len, [
         [60, '1 min'],
         [120, '2 min'],
         [180, '3 min'],
@@ -301,7 +301,7 @@
             .map(([k, n]) => `<div><span>${n}</span>${bar(q[k])}<span class="num">${q[k]}</span></div>`)
             .join(
               '',
-            )}</div>${st ? `<h3>This season</h3><p class="num">${q.pos === 'G' ? `${st.sv} saves, ${st.ga} goals against` : `${st.g} goals, ${st.a} assists, ${st.k} picks, ${st.h} hits`}. ${L.xp[q.id] || 0} of 100 to the next level.</p>` : ''}</div><div class="ft">${L ? `<button class="btn out" data-act="train" data-id="${q.id}" ${L.money < 45 ? 'disabled' : ''}>Extra training $45</button>` : ''}${q.id.startsWith('fa') ? `<button class="btn out" data-act="release" data-id="${q.id}">Release</button>` : `<button class="btn" data-act="edit" data-id="${q.id}">Edit</button>`}</div>`
+            )}</div>${st ? `<h3>This season</h3><p class="num">${q.pos === 'G' ? `${st.sv} saves, ${st.ga} goals against` : `${st.g} goals, ${st.a} assists, ${st.k} picks`}. ${L.xp[q.id] || 0} of 100 to the next level.</p>` : ''}</div><div class="ft">${L ? `<button class="btn out" data-act="train" data-id="${q.id}" ${L.money < 45 ? 'disabled' : ''}>Extra training $45</button>` : ''}${q.id.startsWith('fa') ? `<button class="btn out" data-act="release" data-id="${q.id}">Release</button>` : `<button class="btn" data-act="edit" data-id="${q.id}">Edit</button>`}</div>`
         );
       },
       scene: (p) => {
@@ -475,7 +475,6 @@
           w = r.s[0] > r.s[1];
         return `<div class="hd"><h2>${p.two ? `${esc(r.t[w ? 0 : 1].name)} win` : w ? 'Winners' : 'Next time'}<small>${r.ot ? 'Decided in overtime' : 'Full time'}</small></h2></div><div class="bd"><div class="final"><div>${img(r.t[0], 1)}<span>${esc(r.t[0].name)}</span></div><strong class="num">${r.s[0]}–${r.s[1]}</strong><div>${img(r.t[1], 1)}<span>${esc(r.t[1].name)}</span></div></div><div class="bars cmp">${[
           ['Shots', r.shots],
-          ['Hits', r.hits],
           ['Picks', r.picks],
           ['Penalties', r.pens],
           ['Puck time', r.poss],
@@ -534,7 +533,6 @@
             '',
           )}</table><h3>Without it</h3><table class="keyt"><tr><th>On defence</th><th>Touch</th><th>Keys</th><th>Pad</th></tr>${[
           ['Switch player', 'Pass', 'J', 'A'],
-          ['Check', 'Shoot', 'K', 'X'],
           ['Pick (steal it)', 'Deke', 'L', 'Y'],
           ['One-timer, pass coming', 'Shoot', 'K', 'X'],
         ]
@@ -545,7 +543,7 @@
           ['Power move, on your purple patch', 'Same button', 'Space, RT'],
           ['Fire, when the bar is full', 'Same button', 'Space, RT'],
           ['Change your player', 'Skate to your bench', ''],
-          ['Win the draw', 'Any, as it drops', 'Any'],
+          ['Win the draw', 'Any, as the ring closes', 'Any'],
         ]
           .map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join('')}</tr>`)
           .join(
@@ -562,7 +560,7 @@
           )
           .join(
             '',
-          )}</table><h3>Worth knowing</h3><p>Let go of a shot in the green for a cleaner strike. Goalies shuffle in steps, so move them sideways first: a pass across, then a one-timer, beats most of them. Chasing from behind trips people, and the ref does look up now and then.</p><p>Tired legs are slow legs. Teammates head to the bench on their own, best when you have the puck up the floor, because you are a skater short until they get there. When your own player is gassed, press Switch or skate to the glowing ring by your bench.</p></div>`,
+          )}</table><h3>Worth knowing</h3><p>Let go of a shot in the green for a cleaner strike. Goalies shuffle in steps, so move them sideways first: a pass across, then a one-timer, beats most of them.</p><p>Inline is non-contact, so there are no hits, Wrecking Ball aside. Defend with your stick: get between them and your net, then Pick. Reaching in from behind trips people, and the ref does look up now and then. Switch goes to the closest player first, then the one nearer your net, then round everyone in turn.</p><p>Tired legs are slow legs. Teammates head to the bench on their own, best when you have the puck up the floor, because you are a skater short until they get there. When your own player is gassed, press Switch or skate to the glowing ring by your bench.</p></div>`,
       scene: attract,
     },
     options: {
@@ -580,7 +578,7 @@
             [1, 'Fair'],
             [2, 'Tough'],
             [3, 'Brutal'],
-          ])}<p class="sub">For quick games. League and cups set their own.</p></div><div class="opt"><span>Each half</span>${seg(
+          ])}<p class="sub">For quick games. League and cups set their own.</p></div><div class="opt"><span>Each period</span>${seg(
             'len',
             S.len,
             [
@@ -649,7 +647,7 @@
         .sort((a, b) => b.s.g + b.s.a - (a.s.g + a.s.a) || b.s.g - a.s.g),
       G = T.players[T.goalie],
       gs = L.stats[G.id];
-    return `<table><tr><th>Skater</th><th>G</th><th>A</th><th>Pts</th><th>Picks</th><th>Hits</th></tr>${r.map((x) => `<tr><td>${x.p.num} ${esc(x.p.name)}</td><td>${x.s.g}</td><td>${x.s.a}</td><td>${x.s.g + x.s.a}</td><td>${x.s.k}</td><td>${x.s.h}</td></tr>`).join('')}</table><h3>In goal</h3><p>${G.num} ${esc(G.name)}. ${gs ? `${gs.sv} saves from ${gs.sv + gs.ga} shots, ${((gs.sv / max(1, gs.sv + gs.ga)) * 100).toFixed(1)}%.` : 'Yet to face a shot.'}</p>`;
+    return `<table><tr><th>Skater</th><th>G</th><th>A</th><th>Pts</th><th>Picks</th></tr>${r.map((x) => `<tr><td>${x.p.num} ${esc(x.p.name)}</td><td>${x.s.g}</td><td>${x.s.a}</td><td>${x.s.g + x.s.a}</td><td>${x.s.k}</td></tr>`).join('')}</table><h3>In goal</h3><p>${G.num} ${esc(G.name)}. ${gs ? `${gs.sv} saves from ${gs.sv + gs.ga} shots, ${((gs.sv / max(1, gs.sv + gs.ga)) * 100).toFixed(1)}%.` : 'Yet to face a shot.'}</p>`;
   }
   const cpc = {};
   function cupPic(k) {
@@ -746,19 +744,19 @@
         practice: o.coach ? { skaters: [3, 1] } : null,
       },
       onEnd: finish,
-      onHalf: half,
+      onBreak: intermission,
     });
   }
-  function half(m, next) {
+  function intermission(m, next) {
     const S = m.sim,
       T = m.teams,
       tie = S.score[0] === S.score[1],
-      reg = S.period >= S.o.halves;
+      reg = S.period >= S.o.periods;
     INPUT.reset();
     modal(
-      `<h2>${reg ? 'All square' : 'Half time'}</h2><div class="final"><div>${img(T[0], 1)}</div><strong class="num">${S.score[0]}–${S.score[1]}</strong><div>${img(T[1], 1)}</div></div><p>${reg ? 'Overtime. Next goal wins, and a skater drops off each side every 40 seconds.' : tie ? 'Nothing in it.' : S.score[0] > S.score[1] ? 'You are in front. Keep the puck, make them chase.' : 'Behind, not beaten. Go side to side and make that goalie shuffle.'}</p><p class="sub">Shots ${S.shots[0]} to ${S.shots[1]}</p><button class="btn red" data-act="closehalf">${reg ? 'Settle it' : 'Second half'}</button>`,
+      `<h2>${reg ? 'All square' : `End of the ${D.nth(S.period)} period`}</h2><div class="final"><div>${img(T[0], 1)}</div><strong class="num">${S.score[0]}–${S.score[1]}</strong><div>${img(T[1], 1)}</div></div><p>${reg ? 'Overtime. Next goal wins, and a skater drops off each side every 40 seconds.' : tie ? (S.period > 1 ? 'Nothing in it, one period to go.' : 'Nothing in it.') : S.score[0] > S.score[1] ? 'You are in front. Keep the puck, make them chase.' : 'Behind, not beaten. Go side to side and make that goalie shuffle.'}</p><p class="sub">Shots ${S.shots[0]} to ${S.shots[1]}</p><button class="btn red" data-act="closebreak">${reg ? 'Settle it' : ['', 'Second', 'Third'][S.period] + ' period'}</button>`,
     );
-    half.next = () => {
+    intermission.next = () => {
       closeModal();
       INPUT.reset();
       next();
@@ -785,7 +783,7 @@
     );
     st.forEach((x) => (x.gp = x.pos === 'G' || used.has(x.id) ? 1 : 0));
     const sc = (x) =>
-        x.pos === 'G' ? x.sv * 0.9 - x.ga * 1.4 + (x.ga === 0 ? 6 : 0) : x.g * 3.2 + x.a * 2.2 + x.k * 0.5 + x.h * 0.4,
+        x.pos === 'G' ? x.sv * 0.9 - x.ga * 1.4 + (x.ga === 0 ? 6 : 0) : x.g * 3.2 + x.a * 2.2 + x.k * 0.5,
       w = S.score[0] > S.score[1] ? 0 : 1;
     const stars = st
       .slice()
@@ -806,21 +804,19 @@
       }));
     const tot = max(1, S.possT[0] + S.possT[1]);
     const goals = m.hl.map((g) => {
-      const el = g.ot ? null : (g.period - 1) * S.o.len + S.o.len - g.clock;
       return {
         team: g.team,
         who: g.s ? `${g.s.p.name}${g.as ? ` (${last(g.as.p)})` : ''}` : 'Own goal',
         when: g.ot
           ? 'OT'
-          : `${g.period === 1 ? '1st' : '2nd'} ${Math.floor((S.o.len - g.clock) / 60)}:${String(Math.floor((S.o.len - g.clock) % 60)).padStart(2, '0')}`,
+          : `${D.nth(g.period)} ${Math.floor((S.o.len - g.clock) / 60)}:${String(Math.floor((S.o.len - g.clock) % 60)).padStart(2, '0')}`,
       };
     });
     const r = {
       s: S.score.slice(),
       t: m.teams,
-      ot: S.period > S.o.halves,
+      ot: S.period > S.o.periods,
       shots: S.shots.slice(),
-      hits: sum('h'),
       picks: sum('k'),
       pens: S.penN.slice(),
       poss: [round((S.possT[0] / tot) * 100), 100 - round((S.possT[0] / tot) * 100)],
@@ -1113,7 +1109,7 @@
         .replace(/<div class="hd">.*?<\/h2><\/div>/, '<h2>Controls</h2>')
         .replace('class="bd"', '')}<button class="btn red" data-act="resume">Back to it</button>`;
     },
-    closehalf: () => half.next && half.next(),
+    closebreak: () => intermission.next && intermission.next(),
     wipe: () =>
       modal(
         '<h2>Erase everything?</h2><p>League, cups, trophies and player edits all go. This cannot be undone.</p><button class="btn red" data-act="wipeok">Erase it</button><button class="btn out" data-act="cancel">Keep it</button>',

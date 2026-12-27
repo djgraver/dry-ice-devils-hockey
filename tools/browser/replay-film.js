@@ -13,7 +13,7 @@ const [tag, w, h, touch, seed, skip, team] = process.argv.slice(2);
       S.rand = DATA.rng(+seed);
       S.o.auto = true;
       m.state = 'play';
-      m.o.onHalf = (q, go) => go();
+      m.o.onBreak = (q, go) => go();
       const d = m.draw;
       m.draw = () => {};
       let n = 0,

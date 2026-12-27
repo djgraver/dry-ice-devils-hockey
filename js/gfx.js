@@ -808,6 +808,31 @@
         c[n] +=
           ((g[n] ?? STANCE[n]) - c[n]) *
           ((n[0] === 'l' && n.length === 2) || (n[0] === 'r' && n.length === 2) ? min(1, k * 1.6) : k);
+      if (d.ears && !this.ears) {
+        this.ears = new T.Mesh(
+          geoCache('ears', () => {
+            const g = new Geo();
+            for (const z of [-1, 1]) {
+              g.at(-0.03, 0.27, z * 0.075, z * 0.3, 0, 0.12).loft(
+                [
+                  [0, 0.03, 0.04],
+                  [0.14, 0.04, 0.065],
+                  [0.27, 0.03, 0.045],
+                  [0.36, 0.008, 0.01],
+                ],
+                6,
+                '#8d8176',
+              );
+              g.box(0.036, 0.14, 0, 0.012, 0.18, 0.05, '#dba79c');
+            }
+            return g.build();
+          }),
+          plain,
+        );
+        this.ears.frustumCulled = false;
+        this.head.add(this.ears);
+      }
+      if (this.ears) this.ears.visible = !!d.ears;
       const G = this.g;
       G.position.set(d.x, c.lift + (d.y || 0), d.z);
       G.rotation.set(0, -(d.h + c.spin), 0);
@@ -826,7 +851,7 @@
       this.torso.position.set(hip[0], hip[1] + 0.04, hip[2]);
       this.torso.rotation.set(c.roll, -c.twist, -c.pitch, 'YXZ');
       this.torso.updateMatrix();
-      this.head.rotation.set(0, -c.hyaw, c.pitch * 0.75 + c.hp);
+      this.head.rotation.set(0, -c.hyaw, c.pitch * 0.75 - c.hp); // hp: chin down
       const sp = (z) => {
           v2.set(0, 0.47, z).applyMatrix4(this.torso.matrix);
           return [v2.x, v2.y, v2.z];
@@ -1030,7 +1055,7 @@
           o.rx = -0.45 * k;
           break;
         }
-        case 'check':
+        case 'check': // only Wrecking Ball gets to do this
           o.rate = 26;
           o.pitch = 0.85;
           o.roll = 0.35 * hd;
@@ -1046,6 +1071,32 @@
           o.rx = -0.5;
           o.hp = 0.1;
           break;
+        case 'mule': {
+          // The Donkey: head back for the bray, then both skates out behind him with the stick planted
+          const k = clamp((t - 0.56) / 0.09, 0, 1) * (1 - clamp((t - 0.82) / 0.2, 0, 1)),
+            c = clamp((t - 0.36) / 0.18, 0, 1) * (1 - clamp((t - 0.56) / 0.05, 0, 1)),
+            bray = t < 0.5 ? 1 : 0;
+          o.rate = 38;
+          o.hyaw = 0;
+          o.twist = o.roll = 0;
+          o.crouch = lerp(0.42, 0.2, k) + 0.25 * c;
+          o.pitch = lerp(0.72, 1.3, k);
+          o.hp = -0.75 - bray * (0.35 + 0.25 * sin(t * 26));
+          o.lift = 0.3 * k;
+          o.lx = lerp(0.12 + 0.2 * c, -1.0, k);
+          o.rx = lerp(0.12 + 0.2 * c, -0.94, k);
+          o.ly = 0.62 * k;
+          o.ry = 0.74 * k;
+          o.lz = -0.22;
+          o.rz = 0.22;
+          o.bx = 0.82;
+          o.by = 0.02 - 0.24 * k;
+          o.bz = 0.12 * hd;
+          o.tx = 0.74;
+          o.ty = 1.02 - 0.24 * k;
+          o.tz = -0.02 * hd;
+          break;
+        }
         case 'deke': {
           const u = min(1, t / d.dk.dur),
             sd = d.dk.side,
@@ -2051,6 +2102,7 @@
         };
       this.ring = [mk('ring', '#ffe04a', 0.95), mk('ring', '#4ad0ff', 0.95)];
       this.dash = mk('dash', '#ffffff', 0.8);
+      this.draw2 = [mk('hoop', '#ffffff', 0.9), mk('hoop', '#ffffff', 0.55)]; // face-off: the one closing in, and where it lands
       this.gate = mk('dash', '#ffe04a', 0.95);
       this.spot = [mk('spot', '#dc9cff', 0.5), mk('spot', '#dc9cff', 0.5)];
       this.band = [mk('band', '#dc9cff', 0.5), mk('band', '#dc9cff', 0.5)];
@@ -2078,7 +2130,7 @@
       for (const p of this.pup.values()) p.dispose();
       this.pup.clear();
       this.fx.a = [];
-      this.ring.concat(this.aura).forEach((r) => (r.visible = false));
+      this.ring.concat(this.aura, this.draw2).forEach((r) => (r.visible = false));
       this.zones(null);
       this.setBenches(null);
       this.gate.visible = this.dash.visible = this.aim.visible = this.pglow.visible = false;

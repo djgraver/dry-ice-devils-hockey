@@ -110,6 +110,17 @@
       what: 'Left, right, goalie on the floor, tap it in.',
       spots: [{ x: 13, z: 0, r: 3.3 }],
     },
+    donkey: {
+      name: 'The Donkey',
+      btn: 'Donkey',
+      need: 'puck',
+      where: 'Low in their end, either side of the net',
+      what: 'Turns his back, reverses to the front of the net and kicks it in behind him.',
+      spots: [
+        { x: 16.6, z: -5.6, r: 3.2 },
+        { x: 16.6, z: 5.6, r: 3.2 },
+      ],
+    },
     wall: {
       name: 'The Wall',
       btn: 'Wall',
@@ -126,7 +137,7 @@
     'Nick Hodgkinson': 'moon',
     'Dan Graver': 'missile',
     'Marcus Bendall': 'wreck',
-    'Jo Tesoriero': 'thread',
+    'Mal Moss': 'donkey',
     'Xander Hobson': 'dangle',
   };
   const BYTYPE = {
@@ -224,7 +235,7 @@
       'Jason Van Beest|27|A|Centre',
       'Marcus Bendall|54|B|Winger',
       'Xander Hobson|11|Z|Winger',
-      'Jo Tesoriero|22|S|Winger',
+      'Mal Moss|22|S|Winger',
       'Jack Hodgekinson|17|A|Winger',
       'Chris Biemans|30|R|Goalie',
     ],
@@ -233,7 +244,7 @@
     'Nick Hodgkinson',
     'Jason Van Beest',
     'Xander Hobson',
-    'Jo Tesoriero',
+    'Mal Moss',
     'Jack Hodgekinson',
     'Chris Biemans',
   ];
@@ -1304,11 +1315,13 @@
     const m = n.match(/^\S+ ((?:van|von|de|der|den|di|la|le|st\.) .+)$/i);
     return m ? m[1] : n.split(' ').slice(-1)[0];
   }; // keeps 'Van Beest' whole
+  const nth = (n) => n + (['', 'st', 'nd', 'rd'][n] || 'th');
   // Shown on the title screen. Goes up by one with each update; CHANGELOG.md says what changed.
-  const VERSION = 4;
+  const VERSION = 5;
 
   root.DATA = {
     VERSION,
+    nth,
     MOVES,
     surname,
     GUESSED,

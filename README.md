@@ -5,7 +5,7 @@ Arcade 3 on 3 inline hockey with goalies, in a mid-1990s console style. It runs 
 Play it at https://djgraver.github.io/dry-ice-devils-hockey/ once GitHub Pages is turned on for the `main` branch.
 
 - Quick games on four rinks, a beer league season with a shop and finals, four tournaments, and two players on one screen
-- Passing, shooting, dekes, picks, checks, bursts, fire, changes on the fly, penalties
+- Three periods, face-offs, passing, shooting, dekes, picks, bursts, fire, changes on the fly, penalties. No hitting: inline is non-contact
 - A power move for every player, set off from that player's own spot on the rink
 - Replays from two angles, and nine goal celebrations
 
@@ -17,9 +17,10 @@ Teams other than the Dry Ice Devils have made-up players, and all faces are made
 |---|---|---|---|
 | Skate | Stick | WASD or arrows | Left stick |
 | Pass, or switch player | Pass | J | A |
-| Shoot, dump or check | Shoot | K | X |
+| Shoot or dump | Shoot | K | X |
 | Deke, or pick the puck | Deke | L | Y |
 | Burst, power move or fire | Burst | Space | RT |
+| Win the draw | Any button, as the ring closes on the dot | J, K or L | A, X or Y |
 
 Learn to play, on the title screen, runs through all of it in eleven short drills.
 

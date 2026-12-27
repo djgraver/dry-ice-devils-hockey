@@ -25,7 +25,7 @@ for (let n = 0; n < N; n++) {
   while (s.phase !== 'end' && k < 60 * 1200) {
     s.tick([]);
     k++;
-    if (s.phase === 'half') s.nextPeriod();
+    if (s.phase === 'break') s.nextPeriod();
     if (s.phase === 'goal' && s.pt > 2) s.afterGoal();
     for (const e of s.ev) ev[e.type] = (ev[e.type] || 0) + 1;
     s.ev.length = 0;
@@ -35,7 +35,7 @@ for (let n = 0; n < N; n++) {
   if (s.phase !== 'end') console.log('no end', a, b, s.phase);
   tot.g += s.score[0] + s.score[1];
   tot.s += s.shots[0] + s.shots[1];
-  if (s.period > 2) tot.ot++;
+  if (s.period > s.o.periods) tot.ot++;
   const key = a + '-' + b;
   (by[key] = by[key] || []).push(s.score.join(':'));
 }

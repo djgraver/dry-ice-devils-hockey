@@ -53,6 +53,10 @@
       fire: sim.fire[s.team] > 0 || (!!s.mv && s.mv.k !== 'cut') || s.glue > 0,
       cv,
       cs,
+      ears:
+        s.st === 'mule' ||
+        (!!s.mv && s.mv.k === 'donkey') ||
+        (st === 'cele' && sim.goalInfo.pw === 'donkey' && sim.goalInfo.star === s),
     };
   }
   function capGo(g, sim) {
@@ -167,7 +171,7 @@
   });
 
   class Match {
-    // o: {stage, teams:[a,b], venue, opts (sim options), attract, coach, two, onEnd, onHalf, title}
+    // o: {stage, teams:[a,b], venue, opts (sim options), attract, coach, two, onEnd, onBreak, title}
     constructor(o) {
       this.o = o;
       this.stage = o.stage;
@@ -186,6 +190,7 @@
       this.paused = false;
       this.zoom = 0;
       this.hl = [];
+      this.pop = [0, 0]; // how far out the ring under each controlled player still is after a switch
       this.settings = o.settings || {};
       this.stage.clear();
       this.stage.setBenches(o.teams);
@@ -294,18 +299,18 @@
           }
         }
       }
-      if (S.phase === 'half' && !this.half) {
+      if (S.phase === 'break' && !this.resting) {
         if (this.o.attract) S.nextPeriod();
         else if (S.pt > 1.6) {
-          this.half = true;
-          if (this.o.onHalf)
-            this.o.onHalf(this, () => {
-              this.half = false;
+          this.resting = true;
+          if (this.o.onBreak)
+            this.o.onBreak(this, () => {
+              this.resting = false;
               S.nextPeriod();
               this.cut = true;
             });
           else {
-            this.half = false;
+            this.resting = false;
             S.nextPeriod();
           }
         } else S.pt += dt;
@@ -352,7 +357,7 @@
       $('big').className = '';
       this.set('call', 'cls', '');
       this.stage.fx.a = [];
-      this.stage.aura.concat(this.stage.ring).forEach((r) => (r.visible = false));
+      this.stage.aura.concat(this.stage.ring, this.stage.draw2).forEach((r) => (r.visible = false));
       this.stage.zones(null);
       this.set('repl', 'hidden', false);
       this.set('tag', 'hidden', true);
@@ -565,12 +570,26 @@
           on = S.human(i) && c && S.phase !== 'goal' && this.state === 'play' && S.phase !== 'end';
         r.visible = !!on;
         if (on) {
-          const p = 1 + 0.05 * sin(this.st * 8);
+          this.pop[i] = max(0, this.pop[i] - dt * 3.2); // a new man: the ring lands on him from outside
+          const p = 1 + 0.05 * sin(this.st * 8) + 1.5 * this.pop[i] * this.pop[i];
           r.position.set(c.x, 0.04, c.z);
           r.rotation.y = -c.h;
           r.scale.set(0.95 * p, 1, 0.95 * p);
         }
       });
+      // face-off: a ring closes on the dot and gets there as the puck does. Green means now.
+      const left = S.dropAt - S.pt,
+        fo = S.phase === 'faceoff' && this.human && !this.coach && !this.o.attract && left < SIM.LEAD,
+        now = fo && left < 0.07;
+      st.draw2.forEach((r, i) => {
+        r.visible = fo;
+        if (!fo) return;
+        const k = 2 + (i ? 0 : 3.4 * max(0, left / SIM.LEAD));
+        r.position.set(S.dot[0], 0.045, S.dot[1]);
+        r.scale.set(k, 1, k);
+        r.material.uniforms.uTint.value.set(now ? '#4dff5e' : i ? '#ffd9a8' : '#ff8a1f');
+      });
+      this.now = now;
       // your bench lights up when the player you control is running on empty
       const gate = st.gate,
         tired =
@@ -771,18 +790,14 @@
     hud(dt) {
       const S = this.sim,
         t = max(0, S.clock),
-        ot = S.period > S.o.halves;
+        ot = S.period > S.o.periods;
       this.set(
         'clock',
         'text',
         this.coach ? '' : t < 10 && !ot ? t.toFixed(1) : floor(t / 60) + ':' + String(floor(t % 60)).padStart(2, '0'),
       );
       this.set('clock', 'cls', t < 10 && !ot ? 'hot' : '');
-      this.set(
-        'per',
-        'text',
-        ot ? 'OT' : S.o.halves === 2 ? (S.period === 1 ? '1st half' : '2nd half') : 'P' + S.period,
-      );
+      this.set('per', 'text', ot ? 'OT' : DATA.nth(S.period) + ' period');
       [0, 1].forEach((i) => {
         this.set('sc' + i, 'text', String(S.score[i]));
         this.set('ht' + i, 'w', (S.fire[i] > 0 ? (S.fire[i] / 9) * 100 : S.heat[i]).toFixed(0) + '%');
@@ -830,12 +845,17 @@
       const L = mine
         ? [off ? 'Shoot' : 'Dump', 'Pass', 'Deke']
         : own && own.goalie && own.team === 0
-          ? ['Check', 'Pass', 'Pick']
+          ? ['', 'Pass', 'Pick']
           : coming
             ? ['One-T', 'Switch', 'Pick']
-            : ['Check', 'Switch', 'Pick'];
+            : ['', 'Switch', 'Pick']; // no contact in inline, so the big button rests until there is a shot on
       if (S.phase === 'faceoff' && !this.coach) L.splice(0, 3, 'Draw', 'Draw', 'Draw');
       ['shoot', 'pass', 'deke'].forEach((k, i) => this.set('l-' + k, 'text', L[i]));
+      this.set(
+        'b-shoot',
+        'cls',
+        'tb shoot' + (L[0] ? '' : ' rest') + (this.now ? ' now' : '') + (INPUT.touch.shoot ? ' dn' : ''),
+      );
       document.body.dataset.puck = mine ? '1' : '0';
       const hr = this.human && S.heat[0] >= 100 && S.fire[0] <= 0;
       const pq = this.pq;
@@ -944,6 +964,9 @@
           case 'recv':
             pl('recv');
             break;
+          case 'steady':
+            if (!this.o.attract) pl('steady');
+            break;
           case 'drop':
             pl('drop');
             break;
@@ -953,8 +976,13 @@
           case 'poke':
             pl('poke');
             break;
-          case 'checktry':
-            pl('deke');
+          case 'switch':
+            this.pop[e.s.team] = 1;
+            if (e.by) pl('switch');
+            break;
+          case 'bray':
+            pl('bray');
+            if (us(e.s.team)) this.call('Hee-haw!', 'good');
             break;
           case 'shuffle':
             if (abs(S.puck.x - e.s.x) < 14) pl('shuffle');
@@ -1101,6 +1129,7 @@
           case 'fowin':
             if (e.early >= 0 && us(e.early)) this.call('Jumped the draw', 'bad');
             else if (us(e.team) && e.clean) this.call('Clean draw!', 'good');
+            else if (!us(e.team)) this.call('Beaten to the draw', 'bad');
             break;
           case 'heatready':
             if (us(e.team)) {
@@ -1251,6 +1280,7 @@
         bank: [58, 0.8],
         dangle: [80, 0.9],
         missile: [48, 0.7],
+        donkey: [88, 0.85],
       }[e.pw];
       this.back = lg ? lg[0] : 62;
       this.rspd = lg ? lg[1] : 0.85; // long moves get a longer, quicker replay
@@ -1358,11 +1388,11 @@
       on: (c, e) => (e.type === 'steal' && e.s.team === 0 ? 1 : 0),
     },
     {
-      t: 'Shoot becomes Check. Line it up from the front. From behind is a penalty.',
-      k: 'K is Check. Line it up from the front. From behind is a penalty.',
-      n: 1,
+      t: 'Pass becomes Switch. Tap for the closest player, tap again for the one nearer your net.',
+      k: 'J is Switch. Tap for the closest player, tap again for the one nearer your net.',
+      n: 3,
       give: 1,
-      on: (c, e) => (e.type === 'hit' && e.s.team === 0 ? 1 : 0),
+      on: (c, e) => (e.type === 'switch' && e.by ? 1 : 0),
     },
     {
       t: 'In your own half, Shoot dumps it off the glass and out.',

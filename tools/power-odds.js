@@ -45,6 +45,7 @@ for (const diff of [0, 1, 2, 3]) {
           me.p = r.p;
           me.a = r.a;
         }
+        if (!r) me.p = { ...me.p, pow: k }; // a move none of the Devils has
         s.ctrl[0] = me;
         if (m.need === 'nopuck') {
           at(me, -8, 1 + (n % 5));

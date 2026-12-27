@@ -25,7 +25,7 @@ for (let n = 0; n < N; n++) {
     live = null;
   while (s.phase !== 'end' && k++ < 72000) {
     s.tick([]);
-    if (s.phase === 'half') s.nextPeriod();
+    if (s.phase === 'break') s.nextPeriod();
     if (s.phase === 'goal' && s.pt > 2) s.afterGoal();
     for (const e of s.ev) {
       if (e.type === 'fall') falls++;

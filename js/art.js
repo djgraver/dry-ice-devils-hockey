@@ -1885,6 +1885,11 @@
         ],
         '#fff',
       );
+    } else if (kind === 'hoop') {
+      g.lineWidth = 4;
+      g.beginPath();
+      g.arc(32, 32, 28, 0, 7);
+      g.stroke();
     } else if (kind === 'spot' || kind === 'band') {
       g.fillStyle = 'rgba(255,255,255,.3)';
       g.lineWidth = 4;

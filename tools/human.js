@@ -36,6 +36,8 @@ for (let n = 0; n < N; n++) {
     inp = { x: 0, z: 0 },
     next = 0,
     hold = 0,
+    aim = 0.05,
+    drawn = false,
     holdK = '';
   while (s.phase !== 'end' && k++ < 60 * 1200) {
     const c = s.ctrl[0],
@@ -44,7 +46,10 @@ for (let n = 0; n < N; n++) {
       hold--;
       if (!hold) inp[holdK] = false;
     }
-    if (s.phase === 'faceoff' && s.dropped && s.dropT > 0.3 - 0.12 * skill && !hold) {
+    if (s.phase !== 'faceoff') drawn = false;
+    if (s.phase === 'faceoff' && s.dropAt - s.pt > 1) aim = 0.05 + (rnd() + rnd() - 1) * (0.3 - 0.2 * skill);
+    if (s.phase === 'faceoff' && s.pt - s.dropAt > aim && !hold && !drawn) {
+      drawn = true;
       inp.pass = true;
       hold = 4;
       holdK = 'pass';
@@ -149,7 +154,7 @@ for (let n = 0; n < N; n++) {
       } else poss = null;
     }
     s.tick([inp, {}]);
-    if (s.phase === 'half') s.nextPeriod();
+    if (s.phase === 'break') s.nextPeriod();
     if (s.phase === 'goal' && s.pt > 2) s.afterGoal();
     for (const e of s.ev) {
       const t = e.s && e.s.team != null ? e.s.team : e.team;
@@ -163,7 +168,7 @@ for (let n = 0; n < N; n++) {
   ga += s.score[1];
   S0 += s.shots[0];
   S1 += s.shots[1];
-  if (s.period > 2) ot++;
+  if (s.period > s.o.periods) ot++;
 }
 console.log(
   `${A} v ${B} diff ${diff} skill ${skill}: won ${w}/${N}, goals ${(gf / N).toFixed(1)}-${(ga / N).toFixed(1)}, shots ${(S0 / N).toFixed(0)}-${(S1 / N).toFixed(0)}, OT ${ot}` +

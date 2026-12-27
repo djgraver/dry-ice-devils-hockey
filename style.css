@@ -1226,6 +1226,13 @@ input[type='range'] {
   margin-top: -30px;
   font-size: 21px;
 }
+.tb.shoot.rest {
+  background: #6d3a38;
+  opacity: 0.55;
+}
+.tb.now {
+  box-shadow: 0 0 0 5px #5dff6a;
+}
 .tb.pass {
   background: #1657a6;
   right: 104px;

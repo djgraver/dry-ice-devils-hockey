@@ -95,6 +95,9 @@
     cheer: 2,
     fire: 3,
     power: 3,
+    switch: 5,
+    steady: 5,
+    bray: 3,
     organ: 3,
     boo: 2,
     whistle: 1.2,
@@ -259,6 +262,21 @@
       [196, 294, 392, 588].forEach((f, i) =>
         tone(f, 0.34 - i * 0.03, { to: f * 1.5, v: 0.13, type: 'sawtooth', at: now() + i * 0.055 }),
       );
+    },
+    switch: () => {
+      tone(560, 0.035, { v: 0.1, type: 'triangle' });
+      tone(840, 0.05, { v: 0.1, type: 'triangle', at: now() + 0.035 });
+    },
+    steady: () => tone(330, 0.045, { v: 0.09, type: 'triangle' }),
+    bray: () => {
+      // hee (breathing in), haw (letting go), twice
+      for (const at of [0, 0.56]) {
+        const a = now() + at;
+        tone(560, 0.24, { to: 1080, v: 0.13, type: 'sawtooth', at: a, atk: 0.05, vib: 31 });
+        hiss(0.24, { f: 1600, to: 3400, v: 0.14, q: 3, at: a });
+        tone(470, 0.3, { to: 200, v: 0.2, type: 'sawtooth', at: a + 0.25, atk: 0.015, vib: 24 });
+        tone(235, 0.3, { to: 100, v: 0.12, type: 'square', at: a + 0.25, atk: 0.015, vib: 24 });
+      }
     },
     tick: () => tone(1000, 0.04, { v: 0.14 }),
     perfect: () => {
