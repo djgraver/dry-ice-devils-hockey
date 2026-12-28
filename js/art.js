@@ -1446,7 +1446,51 @@
       g.drawImage(logo(t), 80, 14, 32, 32);
     }
     rect(g, 0, 61, 128, 3, t.col[2]);
+    // light on the shoulders, shade under the arms and a few creases
+    const dk = 'rgba(0,0,10,',
+      lt = lum(t.col[0]) > 0.35 ? 'rgba(255,255,255,' : 'rgba(190,205,255,';
+    for (const u of [0, 64, 128])
+      for (let i = 0; i < 5; i++) rect(g, u - 10 + i * 2, 12, 20 - i * 4, 52, dk + 0.07 + ')');
+    for (let i = 0; i < 4; i++) rect(g, 0, 0, 128, 9 - i * 2, lt + 0.06 + ')');
+    for (const [x, y, w, h] of [
+      [4, 50, 13, 9],
+      [60, 46, -12, 12],
+      [22, 56, 9, 6],
+      [68, 50, 12, 9],
+      [122, 46, -12, 12],
+      [100, 55, 11, 6],
+      [84, 57, -9, 4],
+    ]) {
+      line(
+        g,
+        [
+          [x, y],
+          [x + w * 0.5, y + h * 0.7],
+          [x + w, y + h],
+        ],
+        dk + '.3)',
+        1.5,
+      );
+      line(
+        g,
+        [
+          [x, y - 1.5],
+          [x + w * 0.5, y + h * 0.7 - 1.5],
+          [x + w, y + h - 1.5],
+        ],
+        lt + '.13)',
+        1,
+      );
+    }
+    rect(g, 0, 60, 128, 1, dk + '.25)');
     return c;
+  }
+  function tube(g, t) {
+    const lt = lum(t.col[0]) > 0.35 ? 'rgba(255,255,255,.13)' : 'rgba(190,205,255,.1)';
+    rect(g, 0, 0, 4, 32, 'rgba(0,0,10,.2)');
+    rect(g, 10, 0, 3, 32, lt);
+    for (const y of [2, 19, 26]) rect(g, 3, y, 9, 1, 'rgba(0,0,10,.22)');
+    return g.canvas;
   }
   function sleeve(t) {
     const c = cv(16, 32),
@@ -1458,11 +1502,11 @@
       rect(g, 0, 6, 16, 9, t.col[1]);
       rect(g, 0, 0, 16, 6, t.col[2]);
       if (lum(t.col[0]) > 0.5) rect(g, 0, 24, 16, 8, t.col[1]);
-      return c;
+      return tube(g, t);
     }
     rect(g, 0, 7, 16, 5, t.col[1]);
     rect(g, 0, 12, 16, 2, t.col[2]);
-    return c;
+    return tube(g, t);
   }
   function sock(t) {
     const c = cv(16, 32),
@@ -1470,7 +1514,7 @@
     rect(g, 0, 0, 16, 32, t.col[0]);
     rect(g, 0, 10, 16, 8, t.col[1]);
     rect(g, 0, 13, 16, 2, t.col[2]);
-    return c;
+    return tube(g, t);
   }
   const SKIN = ['#f2c39b', '#e0a878', '#b97a4c', '#8a5532', '#5e3a22'],
     HAIR = ['#2a1a10', '#6b4423', '#c98f3c', '#d9cdb8', '#8c2f14', '#141414'];
@@ -1483,14 +1527,27 @@
     rect(g, 0, 0, 64, 32, sk);
     rect(g, 8, 0, 18, 24, hr);
     rect(g, 0, 0, 64, 9, hr);
-    const X = 48;
+    const X = 48,
+      sh = shade(sk, -0.16);
+    rect(g, X - 13, 9, 26, 2, sh); // under the helmet
+    rect(g, X - 15, 12, 3, 16, sh); // the sides of the face
+    rect(g, X + 12, 12, 3, 16, sh);
+    rect(g, X - 11, 18, 5, 3, shade(sk, 0.14)); // cheeks
+    rect(g, X + 6, 18, 5, 3, shade(sk, 0.14));
+    rect(g, X - 13, 28, 26, 4, sh); // under the chin
+    rect(g, X - 10, 17, 6, 1, sh);
+    rect(g, X + 4, 17, 6, 1, sh);
     rect(g, X - 9, 12, 6, 5, '#fff');
     rect(g, X + 3, 12, 6, 5, '#fff');
     rect(g, X - 6, 13, 3, 4, '#1b1b22');
     rect(g, X + 3, 13, 3, 4, '#1b1b22');
     rect(g, X - 10, 9, 7, 2, hr);
     rect(g, X + 3, 9, 7, 2, hr);
-    rect(g, X - 1, 15, 3, 6, shade(sk, -0.18));
+    rect(g, X + 1, 14, 1, 7, shade(sk, -0.26));
+    rect(g, X - 1, 14, 2, 6, shade(sk, 0.12));
+    rect(g, X - 2, 20, 4, 1, shade(sk, -0.26));
+    rect(g, X - 6, 13, 1, 1, '#fff');
+    rect(g, X + 3, 13, 1, 1, '#fff');
     if (p.face === 1) {
       rect(g, X - 11, 21, 22, 11, hr);
       rect(g, X - 4, 23, 8, 3, '#a5433a');
@@ -1625,7 +1682,38 @@
         if (r() < 0.13) rect(g, i * 20.48, j * 20.48, 20.5, 20.5, 'rgba(255,255,255,.035)');
         if (r() < 0.1) rect(g, i * 20.48, j * 20.48, 20.5, 20.5, 'rgba(0,0,0,.05)');
       }
-    if (V.name === 'Car Park C') {
+    const asphalt = V.name === 'Car Park C';
+    if (asphalt)
+      for (let i = 0; i < 9000; i++)
+        rect(g, floor(r() * 1024), floor(r() * 512), 1, 1, r() < 0.5 ? 'rgba(255,255,255,.07)' : 'rgba(0,0,0,.13)');
+    else {
+      // sport tiles: a groove between them, and light catching one side of it
+      for (let i = 0; i <= 50; i++) {
+        rect(g, Math.round(i * 20.48), 0, 1, 512, 'rgba(0,0,0,.13)');
+        rect(g, Math.round(i * 20.48) + 1, 0, 1, 512, 'rgba(255,255,255,.07)');
+      }
+      for (let j = 0; j <= 25; j++) {
+        rect(g, 0, Math.round(j * 20.48), 1024, 1, 'rgba(0,0,0,.13)');
+        rect(g, 0, Math.round(j * 20.48) + 1, 1024, 1, 'rgba(255,255,255,.07)');
+      }
+    }
+    // wheel marks: long thin curves, most of them in front of the nets and round the dots
+    for (let i = 0; i < 90; i++) {
+      const q = r() < 0.7 ? (r() < 0.5 ? 1 : -1) * (12 + r() * 8) : (r() - 0.5) * 40,
+        z = (r() - 0.5) * 20,
+        a = r() * 6.3,
+        w = 0.4 + r() * 1.1,
+        rad = 16 + r() * 60;
+      g.strokeStyle = r() < 0.6 ? 'rgba(0,0,0,.1)' : 'rgba(255,255,255,.09)';
+      g.lineWidth = 1.2;
+      g.beginPath();
+      g.arc(X(q), Y(z), rad, a, a + w);
+      g.stroke();
+      g.beginPath();
+      g.arc(X(q), Y(z), rad + 3, a + 0.05, a + w);
+      g.stroke();
+    }
+    if (asphalt) {
       g.globalAlpha = 0.28;
       for (let i = 0; i < 16; i++) {
         rect(g, 40 + i * 62, 0, 5, 118, '#fff');
@@ -1746,23 +1834,62 @@
     return c;
   }
   function crowd(density, cols, seed) {
-    const c = cv(256, 32),
+    // 21 people across, each 24 by 64, on seats
+    const c = cv(512, 64),
       g = c.getContext('2d'),
-      r = root.DATA.rng(seed || 3);
+      r = root.DATA.rng(seed || 3),
+      pick = (a) => a[floor(r() * a.length)];
     for (let i = 0; i < 21; i++) {
-      if (r() > density) continue;
-      const x = 2 + i * 12,
-        col = cols[floor(r() * cols.length)],
-        sk = SKIN[floor(r() * 5)],
-        up = r() < 0.25,
-        dy = floor(r() * 3);
-      rect(g, x, 16 + dy, 10, 16, col);
-      rect(g, x + 2.5, 8 + dy, 5, 7, sk);
-      rect(g, x + 2, 6 + dy, 6, 3, r() < 0.4 ? cols[floor(r() * cols.length)] : HAIR[floor(r() * 6)]);
+      const here = r() < density,
+        x = 4 + i * 24,
+        col = pick(cols),
+        sk = pick(SKIN),
+        hr = pick(HAIR),
+        up = r() < 0.28,
+        y = 2 * floor(r() * 4) + floor(r() * 2),
+        hat = r(),
+        prop = r();
+      if (!here) continue;
+      rect(g, x + 1, 32 + y, 18, 32, col); // body, lit from one side
+      rect(g, x + 14, 33 + y, 5, 31, shade(col, -0.25));
+      rect(g, x + 2, 32 + y, 5, 2, shade(col, 0.3));
+      rect(g, x + 7, 30 + y, 6, 4, shade(sk, -0.2)); // neck
+      rect(g, x + 5, 16 + y, 10, 14, sk);
+      rect(g, x + 13, 17 + y, 2, 13, shade(sk, -0.2));
+      rect(g, x + 7, 21 + y, 2, 2, '#1b1b22');
+      rect(g, x + 11, 21 + y, 2, 2, '#1b1b22');
+      up ? rect(g, x + 7, 25 + y, 6, 4, '#4a1a18') : rect(g, x + 8, 26 + y, 4, 1, '#8c332d');
+      if (hat < 0.3) {
+        const h = pick(cols);
+        rect(g, x + 4, 12 + y, 12, 6, h);
+        rect(g, x + 4, 17 + y, 15, 2, shade(h, -0.3)); // cap
+      } else if (hat < 0.45) {
+        const h = pick(cols);
+        rect(g, x + 4, 11 + y, 12, 7, h);
+        rect(g, x + 4, 16 + y, 12, 2, shade(h, 0.35)); // beanie
+        rect(g, x + 8, 8 + y, 4, 3, '#fff');
+      } else {
+        rect(g, x + 4, 12 + y, 12, 5, hr);
+        rect(g, x + 4, 16 + y, 2, hat < 0.7 ? 12 : 4, hr);
+        if (hat < 0.7) rect(g, x + 14, 16 + y, 2, 12, hr);
+      }
+      if (r() < 0.3) {
+        rect(g, x + 5, 31 + y, 10, 4, cols[0]); // scarf
+        rect(g, x + 6, 33 + y, 3, 10, cols[1]);
+      }
       if (up) {
-        rect(g, x - 1, 6 + dy, 2, 12, sk);
-        rect(g, x + 9, 6 + dy, 2, 12, sk);
-      } else rect(g, x + 3, 20 + dy, 4, 4, r() < 0.5 ? '#f4c531' : shade(col, 0.3));
+        rect(g, x - 2, 14 + y, 4, 22, col);
+        rect(g, x - 2, 9 + y, 4, 6, sk);
+        rect(g, x + 18, 14 + y, 4, 22, shade(col, -0.25));
+        if (prop < 0.3) {
+          rect(g, x + 15, y, 8, 14, cols[0]); // foam finger
+          rect(g, x + 17, 0, 3, 6 + y, cols[0]);
+        } else rect(g, x + 18, 9 + y, 4, 6, sk);
+      } else {
+        rect(g, x + 1, 42 + y, 14, 4, shade(col, -0.35));
+        rect(g, x + 8, 40 + y, 5, 7, prop < 0.4 ? '#f4c531' : prop < 0.6 ? '#fff' : sk); // a drink, a cup or just hands
+        if (prop < 0.4) rect(g, x + 8, 39 + y, 5, 2, '#fff');
+      }
     }
     return c;
   }
@@ -1859,6 +1986,29 @@
       g.lineTo(i, 32);
     }
     g.stroke();
+    return c;
+  }
+  // Rink glass: nearly clear, with a couple of slanted streaks of light on it.
+  function glass() {
+    const c = cv(64, 64),
+      g = c.getContext('2d');
+    rect(g, 0, 0, 64, 64, 'rgba(255,255,255,.36)');
+    for (const [x, w, a] of [
+      [6, 12, 0.62],
+      [22, 4, 0.55],
+      [44, 7, 0.5],
+    ])
+      poly(
+        g,
+        [
+          [x, 64],
+          [x + w, 64],
+          [x + w + 22, 0],
+          [x + 22, 0],
+        ],
+        `rgba(255,255,255,${a})`,
+      );
+    rect(g, 0, 0, 64, 2, '#fff');
     return c;
   }
   function blob() {
@@ -1974,6 +2124,7 @@
     sky,
     netTex,
     fence,
+    glass,
     blob,
     ringTex,
     banner,

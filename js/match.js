@@ -44,6 +44,7 @@
       dk: s.dk && s.st === 'deke' ? { k: s.dk.k, side: s.dk.side, dur: s.dk.dur } : null,
       fk: s.fk,
       rise: s.rise > 0,
+      tap: max(0, s.tap),
       ft: s.fallT,
       fv: s.fv,
       fd: 1,
@@ -964,6 +965,9 @@
             break;
           case 'recv':
             pl('recv');
+            break;
+          case 'tap':
+            if (!this.o.attract) pl('tap');
             break;
           case 'steady':
             if (!this.o.attract) pl('steady');

@@ -1011,6 +1011,7 @@
       fog: '#4a3b30',
       sky: '#2c2320',
       light: [1.0, 0.96, 0.86],
+      rim: [1, 0.86, 0.66],
       amb: 0.56,
     },
     lot: {
@@ -1021,6 +1022,7 @@
       fog: '#1b2140',
       sky: '#141936',
       light: [1, 0.93, 0.75],
+      rim: [0.62, 0.74, 1],
       amb: 0.5,
     },
     beach: {
@@ -1031,6 +1033,7 @@
       fog: '#f0a070',
       sky: '#f49a62',
       light: [1.05, 0.9, 0.75],
+      rim: [1, 0.66, 0.4],
       amb: 0.62,
     },
     arena: {
@@ -1041,6 +1044,7 @@
       fog: '#10131f',
       sky: '#0b0d16',
       light: [1.05, 1.05, 1.08],
+      rim: [0.66, 0.84, 1.1],
       amb: 0.55,
     },
   };
@@ -1317,7 +1321,7 @@
   }; // keeps 'Van Beest' whole
   const nth = (n) => n + (['', 'st', 'nd', 'rd'][n] || 'th');
   // Shown on the title screen. Goes up by one with each update; CHANGELOG.md says what changed.
-  const VERSION = 6;
+  const VERSION = 7;
 
   root.DATA = {
     VERSION,

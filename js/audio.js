@@ -151,6 +151,12 @@
       hiss(0.05, { f: 2300, v: 0.3 });
       tone(360, 0.05, { v: 0.1, type: 'triangle' });
     },
+    tap: () => {
+      for (const k of [0, 0.19, 0.38]) {
+        hiss(0.025, { f: 1900, v: 0.12, at: now() + k });
+        tone(410, 0.035, { to: 300, v: 0.07, type: 'triangle', at: now() + k });
+      }
+    },
     recv: () => {
       hiss(0.03, { f: 1500, v: 0.2 });
       tone(240, 0.04, { v: 0.1, type: 'triangle' });

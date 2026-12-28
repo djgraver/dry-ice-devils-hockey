@@ -2,6 +2,14 @@
 
 The version number is a simple count, kept in `js/data.js` and shown on the title screen.
 
+## Version 7, 28 December 2026
+
+- Your teammates find better spots. One goes ahead of the puck, one stays behind it. They work out where the defenders will end up, go where a pass can reach them, and move again if they get covered. Rivals play as before.
+- A teammate who is open in front of the net taps his stick for the puck.
+- Better looking rinks: light under the lamps, shine on the floor, boards reflected in it, tile seams and wheel marks, streaks on the glass.
+- Shadows have arms, legs and a stick.
+- More detail on kit, helmets, pads, sticks, faces and the crowd, and a slightly sharper picture.
+
 ## Version 6, 27 December 2026
 
 - Shot block: on defence the big button drops you to one knee across the shooting lane. Hold it to stay down. It stops nearly every shot that comes at you, but you can't move until you are back up.

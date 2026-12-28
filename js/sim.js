@@ -77,6 +77,90 @@
     return o;
   }
 
+  // Places worth trying when a teammate has the puck, by where the puck is: [the one who goes ahead, the one who stays back].
+  // x is towards their net, cx and cz are the puck, and w is the far side of the rink from it (1 or -1).
+  const SPOTS = {
+    // it might come back out
+    shot: [
+      (cx, cz, w) => [
+        [17.6, w * 1.9],
+        [17.2, -w * 1.9],
+        [16, w * 0.8],
+      ],
+      (cx, cz, w) => SPOTS.attack[1](cx, cz, w),
+    ],
+    own: [
+      (cx, cz, w) => [
+        [cx + 13, w * 8],
+        [cx + 9, w * 5],
+        [cx + 8, w * 1.5],
+        [cx + 9, -w * 6],
+        [cx + 7, cz],
+        [cx + 11, w * 2],
+      ],
+      (cx, cz, w) => [
+        [cx + 1, cz + w * 6],
+        [cx + 3, cz + w * 5],
+        [cx + 4, w * 8],
+        [cx - 2, w * 5],
+        [cx + 4, w * 2],
+      ],
+    ],
+    middle: [
+      (cx, cz, w) => [
+        [cx + 12, w * 7.5],
+        [cx + 11, w * 4],
+        [cx + 15, w * 5],
+        [cx + 14, w * 1.5],
+        [cx + 12, -w * 6],
+      ],
+      (cx, cz, w) => [
+        [cx + 1, cz + w * 7.5],
+        [cx + 4, cz + w * 6.5],
+        [cx - 2, cz + w * 5],
+        [cx + 2.5, w * 8],
+        [cx - 1.5, -w * 2],
+      ],
+    ],
+    attack: [
+      (cx, cz, w) => [
+        [17.4, w * 2.7],
+        [16.2, w * 4],
+        [14.6, w * 1.6],
+        [14.2, w * 4.6],
+        [12.8, w * 2.6],
+        [13.4, -w * 1.2],
+        [16.4, -w * 2.8],
+      ],
+      (cx, cz, w) => [
+        [8.6, w * 3],
+        [10.4, w * 5.2],
+        [7.4, 0],
+        [9.6, -w * 1.5],
+        [11, w * 1.2],
+        [8, w * 6.8],
+        [7.6, -w * 5],
+      ],
+    ],
+    // in the corner or behind the net: wait in front for it
+    corner: [
+      (cx, cz, w) => [
+        [16.4, -w * 3],
+        [15.4, -w * 1.2],
+        [14.2, w * 0.8],
+        [16.8, w * 3.2],
+        [14.6, -w * 4.6],
+      ],
+      (cx, cz, w) => [
+        [11, -w * 4.5],
+        [11.4, w * 1.5],
+        [10, w * 5],
+        [12.6, w * 6.5],
+        [8.6, -w * 1],
+      ],
+    ],
+  };
+
   class Sim {
     constructor(o) {
       this.o = Object.assign(
@@ -100,6 +184,9 @@
       // swT, seen: when each side last pressed Switch, and who they have been through since
       this.swT = [-9, -9];
       this.seen = [[], []];
+      // role: who is going ahead of the puck for each side. wk: which side is the far one
+      this.role = [null, null];
+      this.wk = [0, 0];
       this.pcd = [0, 0];
       this.pwN = [0, 0];
       this.streak = [0, 0];
@@ -263,6 +350,8 @@
         glue: 0,
         cdBump: 0,
         cdBlock: 0,
+        tap: 0,
+        quiet: 0,
         rise: 0,
       };
     }
@@ -724,6 +813,7 @@
         'glue',
         'cdBump',
         'cdBlock',
+        'tap',
       ])
         if (s[k] > 0) s[k] -= dt;
       if (s.dekeN > 0) s.dekeN = max(0, s.dekeN - dt * 0.45);
@@ -1233,6 +1323,7 @@
       tz = P.z + dx * sin(ang) + dz * cos(ang);
       this.sendPuck(s, tx, tz, sp, lob);
       P.passTo = m;
+      s.go = this.t + 1.4; // give it, then go
       this.emit('pass', { s, to: m, lob });
       if (this.human(s.team)) this.ctrl[s.team] = m;
       return true;
@@ -1327,17 +1418,27 @@
     near(s, r) {
       return this.sk.find((q) => q.team !== s.team && !q.out && q.st !== 'fall' && hypot(q.x - s.x, q.z - s.z) < r);
     }
-    lane(ax, az, bx, bz, team) {
-      // 0 blocked .. 1 clean
+    // Would a straight pass hit the back of a net on the way?
+    throughNet(ax, az, bx, bz) {
+      for (const q of [R.GL + 0.1, R.GL + R.GD])
+        for (const g of [q, -q])
+          if ((ax - g) * (bx - g) < 0 && abs(az + ((bz - az) * (g - ax)) / (bx - ax)) < R.GW + 0.15) return true;
+      return false;
+    }
+    lane(ax, az, bx, bz, team, ahead = 0) {
+      // 0 blocked .. 1 clean, with the defenders where they will be that many seconds from now
+      if (this.throughNet(ax, az, bx, bz)) return 0;
       const dx = bx - ax,
         dz = bz - az,
         L = dx * dx + dz * dz || 1;
       let m = 9;
       for (const q of this.sk) {
         if (q.team === team || q.out || q.st === 'fall') continue;
-        const t = ((q.x - ax) * dx + (q.z - az) * dz) / L;
+        const qx = q.x + q.vx * ahead,
+          qz = q.z + q.vz * ahead,
+          t = ((qx - ax) * dx + (qz - az) * dz) / L;
         if (t < 0.06 || t > 1.02) continue;
-        m = min(m, hypot(ax + dx * t - q.x, az + dz * t - q.z));
+        m = min(m, hypot(ax + dx * t - qx, az + dz * t - qz));
       }
       return clamp((m - 0.45) / 1.7, 0, 1);
     }
@@ -1807,8 +1908,14 @@
           .filter((q) => q.st !== 'fall')
           .sort((a, b) => eta(a) - eta(b));
         const me = mates.indexOf(s),
-          humanFirst = this.human(i) && mates[0] === this.ctrl[i];
-        if (me === 0 || (me === 1 && humanFirst && !P.passTo)) {
+          you = this.human(i) && !this.o.auto ? this.ctrl[i] : null,
+          going =
+            you &&
+            you !== s &&
+            you.st !== 'fall' &&
+            (you.vx * (P.x - you.x) + you.vz * (P.z - you.z)) / (hypot(P.x - you.x, P.z - you.z) || 1) > 1.5 &&
+            eta(you) < eta(s) + 0.35; // you are on it: no need for two
+        if (!going && (me === 0 || (me === 1 && mates[0] === you && !P.passTo))) {
           const foe = this.active(1 - i)
             .filter((q) => q.st !== 'fall')
             .sort((a, b) => eta(a) - eta(b))[0];
@@ -1870,8 +1977,164 @@
         sc = min(1, d / 1.2);
       return { x: (mx / m) * sc, z: (mz / m) * sc, hus: hus && s.r.legs > 18 && d > 2.5 };
     }
+    // How likely a shot from here is to be worth taking: close and not too tight an angle. x is towards their net.
+    shotFrom(x, z) {
+      const dist = hypot(R.GL - x, z);
+      return x > R.GL - 0.7 ? 0 : clamp(1.35 - dist / 10.5, 0, 1) * clamp(1.4 - abs(atan2(z, R.GL - x)) * 0.95, 0, 1);
+    }
+    // Where a teammate goes when we have it. One goes ahead of the puck, the other stays behind it as the easy pass and the
+    // last man back. Each looks over a handful of spots that suit the job, works out where the defenders will be by the time
+    // he is there, and goes for the one he could be passed to and do something with. (Rivals just drift, below.)
     support(s, c, dt) {
-      // get open: sample a few spots in this role's zone and take the cleanest lane
+      const i = s.team;
+      if (!this.human(i)) return this.drift(s, c);
+      const d = this.dir(i),
+        A = s.ai,
+        P = this.puck,
+        mates = this.avail(i).filter((q) => q !== c && q.st !== 'fall' && !(q.hop > 0));
+      // who goes: whoever just passed it, else whoever is furthest up already, and not the one with no legs left
+      const ahead = (q) => q.x * d + (this.role[i] === q ? 2.5 : 0) + (q.go > this.t ? 6 : 0) - (q.r.legs < 22 ? 5 : 0),
+        up = mates.slice().sort((a, b) => ahead(b) - ahead(a))[0];
+      this.role[i] = up || null;
+      const hi = s === up;
+      if ((A.st || 0) < this.t || A.hi !== hi || A.sc !== c) {
+        A.st = this.t + 0.28 * (0.8 + this.rand() * 0.5);
+        A.hi = hi;
+        A.sc = c;
+        this.pickSpot(
+          s,
+          c,
+          hi,
+          mates.find((q) => q !== s),
+        );
+        const shut = !!this.near(s, 1.7) || this.lane(P.x, P.z, s.x, s.z, i) < 0.35,
+          far = hypot(A.tx - s.x, A.tz - s.z);
+        A.run = far > 2.5 && s.r.legs > 40 && (s.go > this.t || far > (hi ? 4.5 : 5.5));
+        if (A.run && far > 4 && s.r.legs > 45 && this.rand() < 0.05) this.burst(s);
+      }
+      const q = this.steer(s, A.tx, A.tz, A.run, 0.6);
+      if (hypot(A.tx - s.x, A.tz - s.z) < 0.9) this.face(s, P, dt); // there: turn round and look for it
+      // open in front of their net: he taps his stick on the floor for it
+      if (hi && P.owner === c && !(s.tap > 0) && !(s.quiet > this.t) && this.shotFrom(s.x * d, s.z * d) > 0.42)
+        if (s.st === 'skate' && !this.near(s, 1.6) && this.lane(P.x, P.z, s.x, s.z, i) > 0.6) {
+          s.tap = 0.57;
+          s.quiet = this.t + 1.7;
+          this.emit('tap', { s });
+        }
+      return q;
+    }
+    // Everything in here is measured with x towards their net.
+    pickSpot(s, c, hi, mate) {
+      const i = s.team,
+        d = this.dir(i),
+        A = s.ai,
+        P = this.puck,
+        at = P.owner === c ? P : c,
+        cx = clamp(at.x * d + (c.vx || 0) * d * 0.4, -R.L + 1, R.L - 1),
+        cz = at.z * d,
+        sx = s.x * d,
+        sz = s.z * d,
+        [mx, mz] = !mate ? [-99, 0] : mate.ai.tx != null ? [mate.ai.tx * d, mate.ai.tz * d] : [mate.x * d, mate.z * d],
+        w = this.weak(i, cz); // the far side of the rink from the puck
+      const zone =
+          P.shot && P.shot.s.team === i
+            ? 'shot'
+            : cx < -8
+              ? 'own'
+              : cx < 5
+                ? 'middle'
+                : cx < 17.2
+                  ? 'attack'
+                  : 'corner',
+        spots = SPOTS[zone][hi ? 0 : 1](cx, cz, w);
+
+      // A marker stays between his man and the net, a third of the way back. So wherever we go ours comes too, and what
+      // matters is whether the pass gets there with both markers in those places. The one on the puck is read as he moves.
+      const kc = 0.36,
+        cover = (x, z) => [lerp(x, R.GL, kc), lerp(z, cz * 0.15, kc)],
+        gapTo = (q, p) => hypot(q.x * d - p[0], q.z * d - p[1]),
+        [onPuck, ...free] = this.sk
+          .filter((q) => q.team !== i && !q.out && q.st !== 'fall')
+          .sort((a, b) => hypot(a.x - c.x, a.z - c.z) - hypot(b.x - c.x, b.z - c.z)),
+        mine = cover(sx, sz),
+        his = cover(mx, mz);
+      let [mark, other] = free;
+      if (mate && other && gapTo(mark, his) + gapTo(other, mine) < gapTo(mark, mine) + gapTo(other, his))
+        [mark, other] = [other, mark];
+      if (mate && mark && !other && gapTo(mark, his) < gapTo(mark, mine)) [mark, other] = [null, mark];
+      const settled = [];
+      if (onPuck) settled.push([(onPuck.x + onPuck.vx * 0.3) * d, (onPuck.z + onPuck.vz * 0.3) * d]);
+      if (other) settled.push(mate ? his : [other.x * d, other.z * d]);
+      const read = (x, z) => {
+        if (this.throughNet(cx, cz, x, z)) return [0, 0];
+        const dx = x - cx,
+          dz = z - cz,
+          l2 = dx * dx + dz * dz || 1;
+        let near = 9,
+          gap = 4;
+        for (const [ex, ez] of mark ? [...settled, cover(x, z)] : settled) {
+          const t = ((ex - cx) * dx + (ez - cz) * dz) / l2;
+          gap = min(gap, hypot(ex - x, ez - z));
+          if (t > 0.06 && t < 1) near = min(near, hypot(cx + dx * t - ex, cz + dz * t - ez));
+        }
+        const then = clamp((near - 0.45) / 1.5, 0, 1), // once they have settled, and on the way there
+          now = this.lane(cx * d, cz * d, x * d, z * d, i, 0.4);
+        return [then * 0.55 + now * 0.45, gap];
+      };
+
+      // Standing there covered is no use to anyone: after a moment of it, go somewhere else and make him follow.
+      const seen = this.lane(P.x, P.z, s.x, s.z, i) > 0.5 && !this.near(s, 1.4);
+      A.shut = seen ? 0 : (A.shut || 0) + 1;
+      const bored = A.shut > 2 ? 0.7 : 0;
+      if (bored) A.shut = 0;
+      // staying put, or keeping on to where he was already going, counts for something, as long as it still fits the job
+      const fits = (x, z) => -0.22 * max(0, min(...spots.map((q) => hypot(q[0] - x, q[1] - z))) - 1.5),
+        L = spots.map((q) => [q[0] + (this.rand() - 0.5) * 1.6, q[1] + (this.rand() - 0.5) * 1.6, 0]);
+      if (A.tx != null) L.push([A.tx * d, A.tz * d, 0.2 - bored + fits(A.tx * d, A.tz * d)]);
+      L.push([sx, sz, fits(sx, sz) - bored]);
+
+      let best = -1e9;
+      for (const [ax, az, extra] of L) {
+        const { x, z } = rink(clamp(ax, -19, 18), az, 1.3),
+          fromPuck = hypot(x - cx, z - cz),
+          [open, gap] = read(x, z);
+        let v =
+          extra +
+          open * 1.6 +
+          gap * 0.26 +
+          this.shotFrom(x, z) * (cx < 0 ? 0 : hi ? 1.25 : 0.5) -
+          hypot(x - sx, z - sz) * 0.09 -
+          max(0, 6 - hypot(x - mx, z - mz)) * 0.13 -
+          max(0, 4.8 - fromPuck) * 0.3 -
+          max(0, fromPuck - 16) * 0.1 -
+          max(0, abs(z) - 9.5) * 0.15;
+        if (hi && cx > 5 && z * w > 0.8) v += 0.2; // across from the puck, where the goalie has to move
+        if (x > 18.2 && abs(z) < 1.7) v -= 0.6; // the goalie's ground
+        if (cx > 2 && fromPuck > 1) {
+          // not in the way of a shot
+          const gx = R.GL - cx,
+            gl = hypot(gx, cz) || 1,
+            along = ((x - cx) * gx - (z - cz) * cz) / gl,
+            off = abs((x - cx) * cz + (z - cz) * gx) / gl;
+          if (along > 0 && along < gl && off < 1.3) v -= 0.55 * (1 - off / 1.3) + 0.15;
+        }
+        if (v > best) {
+          best = v;
+          A.tx = x * d;
+          A.tz = z * d;
+        }
+      }
+    }
+    // Which side is the far one, without flapping about when the puck is up the middle.
+    weak(i, cz) {
+      if (abs(cz) > 1.6 || !this.wk[i]) this.wk[i] = cz > 0 ? -1 : 1;
+      return this.wk[i];
+    }
+    face(s, q, dt) {
+      if (s.spd < 1.4 && s.st === 'skate') s.h += clamp(wrap(atan2(q.z - s.z, q.x - s.x) - s.h), -5 * dt, 5 * dt);
+    }
+    // The rivals' version: try a few places in roughly the right area and take the cleanest lane as it looks now.
+    drift(s, c) {
       const i = s.team,
         d = this.dir(i),
         A = s.ai,
