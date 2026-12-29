@@ -12,7 +12,7 @@
     scene = null,
     screen = 'load',
     prm = {},
-    hist = [],
+    result = null, // the last full-time screen, kept so a reload can show it again
     attractN = 0,
     ctx = null;
   const panel = () => $('panel'),
@@ -72,16 +72,82 @@
     }
   }
 
-  /* ---------- router ---------- */
+  /* ---------- router ----------
+     Every screen has an address, #/name?its=settings, and every dialog has one too, #/screen/dialog.
+     NAV.want is the back stack, oldest first. Changing it is all it takes: nav.js brings the browser's history into line. */
+  const enc = (s, p = {}) => {
+      const q = Object.keys(p)
+        .sort()
+        .filter((k) => (typeof p[k] === 'string' && p[k]) || p[k] === true)
+        .map((k) => k + '=' + encodeURIComponent(p[k] === true ? '1' : p[k]));
+      return '#/' + (s === 'title' ? '' : s) + (q.length ? '?' + q.join('&') : '');
+    },
+    dec = (r) => {
+      const [n, q] = r.replace(/^#?\/?/, '').split('?'),
+        s = n || 'title';
+      return [s, s === 'post' ? result || {} : Object.fromEntries(new URLSearchParams(q || ''))];
+    },
+    RINK = '#/play',
+    top = (a) => a[a.length - 1],
+    isModal = (r) => /^#\/\w+\/\w/.test(r),
+    bare = (a) => a.filter((r) => !isModal(r)),
+    up = (r) => {
+      const [s, p] = dec(r),
+        to = {
+          quick: 'title',
+          pick: 'quick',
+          teams: 'title',
+          roster: 'teams',
+          player: p.lg ? 'hub' : 'roster',
+          edit: 'player',
+          pregame: 'hub',
+          cupstart: 'cups',
+          cup: 'cups',
+          post: (result || {}).next,
+        }[s];
+      if (s === 'title') return [r];
+      const a = { roster: { id: p.tid }, player: { id: p.id, tid: p.lg ? '' : p.tid, lg: p.lg } }[to];
+      return [...up(enc(to || 'title', a)), r];
+    };
+  // Can this address be shown right now? Old ones can point at a season that was erased or a player who was released.
+  function ok(r) {
+    if (isModal(r)) return false;
+    const [s, p] = dec(r),
+      L = M.s.league,
+      t = (id) => D.byId[id] && M.open(D.byId[id]) && team(id),
+      has = (t) => t && t.players.some((x) => x.id === p.id);
+    if (!Object.hasOwn(SCR, s)) return false;
+    if (s === 'post') return !!result;
+    if (s === 'hub') return !!L;
+    if (s === 'pregame') return !!(L && !L.over && !L.event);
+    if (s === 'cup') return !!M.s.cup;
+    if (s === 'cupstart') return !!D.CUPS[p.id] && (!p.t || !!t(p.t));
+    if (s === 'pick') return p.k === 'a' || p.k === 'b';
+    if (s === 'lstart') return !p.id || !!t(p.id);
+    if (s === 'roster') return !!t(p.id);
+    if (s === 'player') return !!has(p.lg ? L && M.myTeam() : t(p.tid));
+    if (s === 'edit') return !!has(t(p.tid)) && (!p.lg || !!L);
+    return true;
+  }
+  // o.same: the same screen with something changed on it, so no new step back. o.under: the whole back stack beneath it.
   function go(s, p = {}, o = {}) {
-    if (!o.back && !o.same && screen !== 'load' && screen !== s && SCR[screen] && !SCR[screen].skip)
-      hist.push([screen, prm]);
+    if (s === 'post') keepResult(p);
+    const r = enc(s, p);
+    let w = bare(NAV.want);
+    if (o.under) w = o.under.slice();
+    else if (s === 'title') w = [];
+    else if (o.same || top(w) === RINK || top(w) === r) w = w.slice(0, -1);
+    NAV.set([...w, r]);
+    enter(s, p, o.same);
+  }
+  function enter(s, p, same) {
+    hideModal();
     screen = s;
     prm = p;
     draw();
     const b = panel().querySelector('.bd');
-    if (b && !o.same) b.scrollTop = 0;
-    if (INPUT.lastKind !== 'touch' && !o.same) {
+    if (b && !same) b.scrollTop = 0;
+    if (INPUT.lastKind !== 'touch' && !same) {
       const f = panel().querySelector('[data-first],.btn.red,.btn');
       if (f) f.focus({ preventScroll: true });
     }
@@ -99,24 +165,79 @@
     if (S.scene) S.scene(prm);
     AUDIO.music(true);
   }
-  function back() {
-    const h = hist.pop();
-    if (h) go(h[0], h[1], { back: true });
-    else go('title', {}, { back: true });
+  // The latest screen on the stack that can still be shown.
+  function land(w) {
+    w = bare(w).filter((r) => r !== RINK && ok(r));
+    if (!w.length || top(w) === '#/') w = ['#/'];
+    NAV.set(w);
+    enter(...dec(top(w)));
   }
-  const modal = (h) => {
-      const m = $('modal');
-      m.innerHTML = `<div role="dialog" aria-modal="true">${h}</div>`;
-      m.hidden = false;
-      if (INPUT.lastKind !== 'touch') {
-        const f = m.querySelector('.btn');
-        if (f) f.focus();
-      }
-    },
-    closeModal = () => {
-      $('modal').hidden = true;
-      $('modal').innerHTML = '';
-    };
+  const playing = () => body.dataset.view === 'play';
+  // One step back, for the on-screen buttons, Esc and gamepad B: close the dialog, pause the match, or leave the screen.
+  function back() {
+    if (isModal(top(NAV.want))) popModal();
+    else if (playing()) pause();
+    else land(NAV.want.slice(0, -1));
+  }
+  // The phone's or browser's own back and forward buttons. now = the stack they landed on.
+  function moved(now, isBack) {
+    const w = NAV.want,
+      t = top(now);
+    if (isBack && (playing() || isModal(top(w)))) return back();
+    if (isBack) return land(now);
+    // Forward, or an address typed by hand. A dialog opens again if it still can; anything else out of date is undone.
+    const act = { '#/play/pause': pause, '#/hub/event': ACT.event, '#/options/erase': ACT.wipe }[t];
+    if (act && !isModal(top(w)) && playing() === (act === pause)) {
+      if (dec(top(w))[0] === t.split('/')[1] && !(act === ACT.event && !M.s.league.event)) act();
+    } else if (!playing() && !isModal(top(w)) && ok(t)) land(now);
+  }
+  function keepResult(p) {
+    result = p;
+    try {
+      sessionStorage.setItem('did-post', JSON.stringify(p));
+    } catch (e) {}
+  }
+  function startScreen() {
+    try {
+      result = JSON.parse(sessionStorage.getItem('did-post'));
+    } catch (e) {}
+    const w = NAV.start(moved),
+      lost = w.includes(RINK);
+    land(w.length > 1 ? w : ok(w[0]) ? up(w[0]) : ['#/']);
+    if (lost) toast('That game was cut off by the reload');
+  }
+
+  /* ---------- dialogs ---------- */
+  function modal(name, h) {
+    const m = $('modal'),
+      r = '#/' + (playing() ? 'play' : screen) + '/' + name;
+    m.innerHTML = `<div role="dialog" aria-modal="true">${h}</div>`;
+    m.hidden = false;
+    if (top(NAV.want) !== r) NAV.set([...NAV.want, r]);
+    if (INPUT.lastKind !== 'touch') {
+      const f = m.querySelector('.btn');
+      if (f) f.focus();
+    }
+  }
+  const mhd = (t) =>
+    `<div class="mhd"><button class="back" data-act="back" aria-label="Back"></button><h2>${t}</h2></div>`;
+  function hideModal() {
+    $('modal').hidden = true;
+    $('modal').innerHTML = '';
+  }
+  function closeModal() {
+    hideModal();
+    if (isModal(top(NAV.want))) NAV.set(bare(NAV.want));
+  }
+  function popModal() {
+    const n = top(NAV.want).split('/')[2];
+    if (n === 'help') {
+      NAV.set(NAV.want.slice(0, -1));
+      pauseMenu();
+    } else if (n === 'pause') resume();
+    else if (n === 'break') intermission.next();
+    else closeModal();
+  }
 
   /* ---------- shared bits ---------- */
   const teamGrid = (sel, list, act) =>
@@ -180,7 +301,6 @@
   const SCR = {
     title: {
       view: 'title',
-      skip: 0,
       scene: attract,
       html: () => {
         const L = M.s.league,
@@ -469,11 +589,10 @@
 
     post: {
       view: 'hub',
-      skip: 1,
       html: (p) => {
         const r = p.r,
           w = r.s[0] > r.s[1];
-        return `<div class="hd"><h2>${p.two ? `${esc(r.t[w ? 0 : 1].name)} win` : w ? 'Winners' : 'Next time'}<small>${r.ot ? 'Decided in overtime' : 'Full time'}</small></h2></div><div class="bd"><div class="final"><div>${img(r.t[0], 1)}<span>${esc(r.t[0].name)}</span></div><strong class="num">${r.s[0]}–${r.s[1]}</strong><div>${img(r.t[1], 1)}<span>${esc(r.t[1].name)}</span></div></div><div class="bars cmp">${[
+        return `${hd(p.two ? `${esc(r.t[w ? 0 : 1].name)} win` : w ? 'Winners' : 'Next time', r.ot ? 'Decided in overtime' : 'Full time')}<div class="bd"><div class="final"><div>${img(r.t[0], 1)}<span>${esc(r.t[0].name)}</span></div><strong class="num">${r.s[0]}–${r.s[1]}</strong><div>${img(r.t[1], 1)}<span>${esc(r.t[1].name)}</span></div></div><div class="bars cmp">${[
           ['Shots', r.shots],
           ['Picks', r.picks],
           ['Penalties', r.pens],
@@ -715,7 +834,9 @@
 
   /* ---------- playing ---------- */
   function play(o) {
-    closeModal();
+    hideModal();
+    // A rematch takes the place of the result it came from.
+    NAV.set([...bare(NAV.want).filter((r) => r !== RINK && r !== '#/post'), RINK]);
     AUDIO.init();
     AUDIO.music(false);
     setScene(null);
@@ -755,6 +876,7 @@
       reg = S.period >= S.o.periods;
     INPUT.reset();
     modal(
+      'break',
       `<h2>${reg ? 'All square' : `End of the ${D.nth(S.period)} period`}</h2><div class="final"><div>${img(T[0], 1)}</div><strong class="num">${S.score[0]}–${S.score[1]}</strong><div>${img(T[1], 1)}</div></div><p>${reg ? 'Overtime. Next goal wins, and a skater drops off each side every 40 seconds.' : tie ? (S.period > 1 ? 'Nothing in it, one period to go.' : 'Nothing in it.') : S.score[0] > S.score[1] ? 'You are in front. Keep the puck, make them chase.' : 'Behind, not beaten. Go side to side and make that goalie shuffle.'}</p><p class="sub">Shots ${S.shots[0]} to ${S.shots[1]}</p><button class="btn red" data-act="closebreak">${reg ? 'Settle it' : ['', 'Second', 'Third'][S.period] + ' period'}</button>`,
     );
     intermission.next = () => {
@@ -767,7 +889,6 @@
     if (m.coach) {
       M.s.learned = true;
       M.save();
-      hist = [];
       go('title');
       return;
     }
@@ -837,23 +958,23 @@
       M.s.league.note = null;
     } else if (c.mode === 'cup') M.finishCup(r.s[0], r.s[1], r.ot);
     M.save();
-    go('post', {
-      r,
-      notes,
-      two: c.two,
-      again: c.mode === 'quick',
-      next: c.mode === 'league' ? 'hub' : c.mode === 'cup' ? 'cup' : 'quick',
-    });
+    const next = after(c);
+    go('post', { r, notes, two: c.two, again: c.mode === 'quick', next }, { under: up(enc(next)) });
   }
+  const after = (c) => ({ league: 'hub', cup: 'cup', quick: 'quick' })[c.mode] || 'title';
   function pause() {
-    if (body.dataset.view !== 'play' || !scene || !$('modal').hidden) {
-      if (!$('modal').hidden && scene && scene.paused) resume();
+    if (!playing() || !scene || !$('modal').hidden) {
+      if (!$('modal').hidden && scene && scene.paused) popModal();
       return;
     }
     scene.paused = true;
     INPUT.reset();
+    pauseMenu();
+  }
+  function pauseMenu() {
     modal(
-      `<h2>Paused</h2><button class="btn red" data-act="resume">Back to it</button><div class="opt"><span>Camera</span>${seg(
+      'pause',
+      `${mhd('Paused')}<button class="btn red" data-act="resume">Back to it</button><div class="opt"><span>Camera</span>${seg(
         'cam',
         M.s.set.cam,
         [
@@ -909,7 +1030,6 @@
     },
     playquick: () => {
       const q = M.s.last;
-      hist = [];
       play({ a: team(q.a), b: team(q.b), venue: q.v, two: q.two, mode: 'quick' });
     },
     lineup: (d) => go('roster', { id: d.id }),
@@ -917,8 +1037,7 @@
       M.s.last.a = d.id;
       if (M.s.last.b === d.id) M.s.last.b = d.id === 'sin' ? 'did' : 'sin';
       M.save();
-      hist = [];
-      go('quick', {}, { back: true });
+      go('quick', {}, { under: ['#/'] });
     },
     swapmode: () => go('roster', { ...prm, sm: !prm.sm, swap: null }, { same: true }),
     rosterp: (d) => {
@@ -957,8 +1076,7 @@
     lpick: (d) => go('lstart', { id: d.id }, { same: true }),
     lgo: (d) => {
       M.newLeague(d.id);
-      hist = [];
-      go('hub', {}, { back: true });
+      go('hub', {}, { under: ['#/'] });
     },
     tab: (d) => go('hub', { tab: d.id }, { same: true }),
     hubswap: () => go('hub', { ...prm, sm: !prm.sm, swap: null }, { same: true }),
@@ -1003,7 +1121,8 @@
         E = D.EVENTS[L.event.e],
         P = M.myTeam().players.find((p) => p.id === L.event.p) || { name: 'Someone' };
       modal(
-        `<h2>${esc(E.t.replace('{P}', P.name))}</h2><p>${esc(E.d)}</p><button class="btn red" data-act="ev" data-id="a" ${E.a[1].cash < 0 && L.money + E.a[1].cash < 0 ? 'disabled' : ''}>${E.a[0]}</button><button class="btn out" data-act="ev" data-id="b">${E.b[0]}</button>`,
+        'event',
+        `${mhd(esc(E.t.replace('{P}', P.name)))}<p>${esc(E.d)}</p><button class="btn red" data-act="ev" data-id="a" ${E.a[1].cash < 0 && L.money + E.a[1].cash < 0 ? 'disabled' : ''}>${E.a[0]}</button><button class="btn out" data-act="ev" data-id="b">${E.b[0]}</button>`,
       );
     },
     ev: (d) => {
@@ -1025,7 +1144,6 @@
         r = D.RITUALS.find((x) => x.id === prm.r),
         f = M.foeTeam(g.foe);
       for (const k in r.eff) T.mod[k] = k === 'legs' ? r.eff[k] : (T.mod[k] || 0) + r.eff[k];
-      hist = [];
       play({
         a: T,
         b: f,
@@ -1046,11 +1164,7 @@
     cuppick: (d) => go('cupstart', { ...prm, t: d.id }, { same: true }),
     cupgo: () => {
       M.newCup(prm.id, prm.t || 'did');
-      hist = [
-        ['title', {}],
-        ['cups', {}],
-      ];
-      go('cup', {}, { back: true });
+      go('cup', {}, { under: ['#/', '#/cups'] });
     },
     playcup: () => {
       const c = M.s.cup,
@@ -1060,7 +1174,6 @@
         T = team(c.team),
         last = c.round === (c.fmt === 'ko' ? 2 : 4);
       T.mod = { all: M.cupBoost(c) };
-      hist = [];
       play({ a: T, b: team(f), venue: last && c.id !== 'beach' ? 'arena' : C.venue, diff: C.diff, mode: 'cup' });
     },
     cupfin: () => {
@@ -1068,61 +1181,42 @@
       go('cup', {}, { same: true });
     },
     cupagain: () => {
-      hist = [['title', {}]];
-      go('cups', {}, { back: true });
+      go('cups', {}, { under: ['#/'] });
     },
-    postdone: () => {
-      const n = prm.next;
-      hist =
-        n === 'cup'
-          ? [
-              ['title', {}],
-              ['cups', {}],
-            ]
-          : [['title', {}]];
-      go(n, {}, { back: true });
-    },
+    postdone: back,
     pause,
     resume,
     quit: () => {
-      const c = ctx;
-      closeModal();
+      const c = ctx,
+        next = after(c);
       INPUT.reset();
-      if (c.mode === 'league') {
-        M.finishLeague({ us: 0, them: 5, ot: false, stats: {} });
-        hist = [['title', {}]];
-        go('hub', {}, { back: true });
-      } else if (c.mode === 'cup') {
-        M.finishCup(0, 5, false);
-        hist = [
-          ['title', {}],
-          ['cups', {}],
-        ];
-        go('cup', {}, { back: true });
-      } else {
-        hist = [['title', {}]];
-        go(c.mode === 'quick' ? 'quick' : 'title', {}, { back: true });
-      }
+      if (c.mode === 'league') M.finishLeague({ us: 0, them: 5, ot: false, stats: {} });
+      else if (c.mode === 'cup') M.finishCup(0, 5, false);
+      go(next, {}, { under: up(enc(next)).slice(0, -1) });
     },
     phelp: () => {
-      $('modal').firstChild.innerHTML = `${SCR.controls
-        .html()
-        .replace(/<div class="hd">.*?<\/h2><\/div>/, '<h2>Controls</h2>')
-        .replace('class="bd"', '')}<button class="btn red" data-act="resume">Back to it</button>`;
+      modal(
+        'help',
+        SCR.controls
+          .html()
+          .replace(/<div class="hd">.*?<\/h2><\/div>/, mhd('Controls'))
+          .replace('class="bd"', '') + '<button class="btn red" data-act="resume">Back to it</button>',
+      );
     },
     closebreak: () => intermission.next && intermission.next(),
     wipe: () =>
       modal(
-        '<h2>Erase everything?</h2><p>League, cups, trophies and player edits all go. This cannot be undone.</p><button class="btn red" data-act="wipeok">Erase it</button><button class="btn out" data-act="cancel">Keep it</button>',
+        'erase',
+        mhd('Erase everything?') +
+          '<p>League, cups, trophies and player edits all go. This cannot be undone.</p><button class="btn red" data-act="wipeok">Erase it</button><button class="btn out" data-act="cancel">Keep it</button>',
       ),
     wipeok: () => {
       M.s = M.fresh();
       M.save();
-      closeModal();
-      go('title', {}, { back: true });
-      hist = [];
+      go('title');
     },
     cancel: closeModal,
+    update: () => OFFLINE.update(),
   };
   function grab() {
     const e = (M.s.edits[prm.id] = M.s.edits[prm.id] || {}),
@@ -1155,7 +1249,7 @@
     const b = e.target.closest('[data-act]');
     if (!b || b.disabled) return;
     AUDIO.init();
-    if (body.dataset.view !== 'play') AUDIO.play('ui');
+    if (!playing()) AUDIO.play('ui');
     const f = ACT[b.dataset.act];
     if (f) f(b.dataset);
   });
@@ -1176,17 +1270,16 @@
     'pointerdown',
     () => {
       AUDIO.init();
-      if (body.dataset.view !== 'play') AUDIO.music(true);
+      if (!playing()) AUDIO.music(true);
     },
     { passive: true },
   );
   $('stage').addEventListener('contextmenu', (e) => e.preventDefault());
   addEventListener('keydown', (e) => {
-    if (body.dataset.view === 'play' && $('modal').hidden) return;
+    if (playing() && $('modal').hidden) return;
     const inField = /INPUT|SELECT/.test(e.target.tagName);
     if (e.code === 'Escape' && !(scene && scene.paused)) {
-      if (!$('modal').hidden && $('modal').querySelector('[data-act=cancel]')) closeModal();
-      else if ($('modal').hidden && screen !== 'title') back();
+      if ($('modal').hidden ? screen !== 'title' : !playing()) back();
       return;
     }
     const dir = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.code];
@@ -1221,9 +1314,7 @@
     if (hit('u') || hit('l')) nav(-1);
     if (hit('a') && document.activeElement && document.activeElement !== body) document.activeElement.click();
     if (hit('b')) {
-      if ($('modal').hidden) {
-        if (screen !== 'title') back();
-      } else if (scene && scene.paused) resume();
+      if ($('modal').hidden ? screen !== 'title' : !playing() || (scene && scene.paused)) back();
     }
     gpOld = s;
   }
@@ -1250,7 +1341,7 @@
     }
   }
   const padMenu = () => {
-    if (body.dataset.view !== 'play' || !$('modal').hidden)
+    if (!playing() || !$('modal').hidden)
       try {
         padNav();
       } catch (e) {}
@@ -1258,7 +1349,7 @@
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) {
       AUDIO.suspend();
-      if (body.dataset.view === 'play' && scene && !scene.paused && $('modal').hidden) pause();
+      if (playing() && scene && !scene.paused && $('modal').hidden) pause();
     } else AUDIO.resume();
   });
   async function boot() {
@@ -1302,11 +1393,11 @@
           scene.frame(0);
         } catch (e) {}
     }).observe($('stage'));
-    go('title');
+    startScreen();
     requestAnimationFrame(loop);
     M.link(() => {
       AUDIO.vol = { sfx: M.s.set.sfx, music: M.s.set.music };
-      if (body.dataset.view !== 'play') go(screen === 'post' ? 'title' : screen, prm, { same: true });
+      if (!playing()) land(NAV.want);
     });
     try {
       const c = root.claude;

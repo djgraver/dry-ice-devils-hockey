@@ -10,7 +10,7 @@ const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
 exports.open = async (o = {}) => {
   const srv = http
     .createServer((q, r) => {
-      const f = path.join(ROOT, q.url === '/' ? 'index.html' : q.url.split('?')[0]);
+      const f = path.join(ROOT, q.url.split('?')[0].replace(/^\/$/, 'index.html'));
       fs.readFile(f, (e, d) => {
         if (e) {
           r.writeHead(404);

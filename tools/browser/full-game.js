@@ -159,7 +159,7 @@ const [tag, w, h, touch, mode, seed] = process.argv.slice(2);
   );
   log.push(rec);
   await p.reload();
-  await p.waitForFunction(() => window.UI && UI.screen === 'title', null, { timeout: 20000 });
+  await p.waitForFunction(() => window.UI && UI.screen === 'post', null, { timeout: 20000 });
   log.push(
     'after reload same: ' +
       (rec ===

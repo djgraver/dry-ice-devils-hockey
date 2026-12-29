@@ -2,6 +2,15 @@
 
 The version number is a simple count, kept in `js/data.js` and shown on the title screen.
 
+## Version 8, 30 December 2026
+
+- Works with no internet. After one visit the whole game is on the device and starts from there, on a slow connection too. It can be put on the home screen.
+- A yellow button offers new versions when one is ready. It stays out of the way during a match.
+- The phone's back button steps back through the screens and closes dialogs. During a match it pauses, and pressing it again plays on. It never forfeits.
+- Every dialog and the full-time screen have an on-screen back button too.
+- Reloading keeps the screen you were on, the last result included. A match in progress is lost.
+- The fonts come with the game, so it asks nothing of any other site.
+
 ## Version 7, 28 December 2026
 
 - Your teammates find better spots. One goes ahead of the puck, one stays behind it. They work out where the defenders will end up, go where a pass can reach them, and move again if they get covered. Rivals play as before.

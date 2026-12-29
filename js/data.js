@@ -1321,7 +1321,7 @@
   }; // keeps 'Van Beest' whole
   const nth = (n) => n + (['', 'st', 'nd', 'rd'][n] || 'th');
   // Shown on the title screen. Goes up by one with each update; CHANGELOG.md says what changed.
-  const VERSION = 7;
+  const VERSION = 8;
 
   root.DATA = {
     VERSION,

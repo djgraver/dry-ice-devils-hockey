@@ -2,7 +2,7 @@
 
 Arcade 3 on 3 inline hockey with goalies, in a mid-1990s console style. It runs in the browser on a phone, a keyboard or a gamepad.
 
-Play it at https://djgraver.github.io/dry-ice-devils-hockey/. The page updates by itself after each push to `main`.
+Play it at https://djgraver.github.io/dry-ice-devils-hockey/. After one visit it works offline and can go on the home screen. A push to `main` updates the site, and players see a "Tap to update" button.
 
 - Quick games on four rinks, a beer league season with a shop and finals, four tournaments, and two players on one screen
 - Three periods, face-offs, passing, shooting, dekes, picks, bursts, fire, changes on the fly, penalties. No hitting: inline is non-contact
@@ -47,9 +47,21 @@ Progress is saved in the browser you play in.
 | `js/audio.js` | Sound, all made in code |
 | `js/input.js` | Touch, keyboard and gamepad |
 | `js/meta.js` | Saves, the league and the cups |
-| `js/ui.js` | Menus |
+| `js/ui.js` | Menus, and which screen each address shows |
+| `js/nav.js` | Keeps the browser's back and forward history in line with the menus |
+| `js/offline.js`, `sw.js` | The offline copy and the update button |
+| `fonts/`, `icons/`, `manifest.webmanifest` | Fonts (SIL Open Font License) and what the home screen needs |
 | `tools/` | Scripts that play matches without a screen, to check balance |
 | `tools/browser/` | Scripts that play the real page in Chromium and take pictures (need `npm i playwright`) |
+
+### Before each push
+
+Raise the version in both `js/data.js` and `sw.js`, or players keep the old copy. New files go in the list in `sw.js`. Then run:
+
+```
+node tools/offline-files.js
+node tools/browser/offline.js
+```
 
 Drawing uses [three.js](https://threejs.org) r128 (MIT licence), kept in `js/three.min.js`.
 

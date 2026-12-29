@@ -5,8 +5,13 @@
 <title>Dry Ice Devils Hockey</title>
 <meta name="claude:search" content="An arcade 3 on 3 inline hockey video game with a mid-1990s console look: low-poly players, wobbly textures and dithered colour. You pass, shoot, deke and pick pockets on a roller rink, on a phone, keyboard or gamepad. It has quick games, a beer league season with rosters, a shop and playoffs, four tournaments, a two-player mode and a training session. The main team is the Dry Ice Devils.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Racing+Sans+One&family=Saira+Semi+Condensed:wght@500;600;700;800&display=swap">
+<meta name="theme-color" content="#17181c">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Ice Devils">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/icon-96.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="stylesheet" href="style.css">
 </head>
 <body data-view="load">
@@ -42,6 +47,7 @@
 
 <main id="panel"><div class="load"><h1>Dry Ice Devils</h1><p id="loadt">Taping sticks</p><i class="bar"><u id="loadb"></u></i></div></main>
 <div id="modal" hidden></div>
+<button id="update" data-act="update" hidden>New version ready. Tap to update</button>
 
 <script src="js/crest.js"></script>
 <script src="js/three.min.js"></script>
@@ -54,6 +60,8 @@
 <script src="js/audio.js"></script>
 <script src="js/input.js"></script>
 <script src="js/match.js"></script>
+<script src="js/nav.js"></script>
 <script src="js/ui.js"></script>
+<script src="js/offline.js"></script>
 </body>
 </html>
