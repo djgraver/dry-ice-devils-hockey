@@ -5,6 +5,8 @@
     out,
     sfx,
     mus,
+    radio,
+    inRoom = false,
     crowdG,
     wheelG,
     wheelF,
@@ -26,7 +28,10 @@
     sfx = C.createGain();
     mus = C.createGain();
     sfx.connect(out);
-    mus.connect(out);
+    radio = C.createBiquadFilter();
+    mus.connect(radio);
+    radio.connect(out);
+    A.radio(inRoom);
     A.setVol();
     noise = C.createBuffer(1, C.sampleRate * 2, C.sampleRate);
     const d = noise.getChannelData(0);
@@ -56,6 +61,14 @@
     if (!C) return;
     sfx.gain.value = A.vol.sfx * 0.9;
     mus.gain.value = A.vol.music * 0.6;
+  };
+  // In the locker room the music comes out of a small radio on the shelf
+  A.radio = (v) => {
+    inRoom = v;
+    if (!C) return;
+    radio.type = v ? 'bandpass' : 'lowpass';
+    radio.frequency.value = v ? 1500 : 20000;
+    radio.Q.value = v ? 0.9 : 0.1;
   };
   A.suspend = () => {
     if (C && C.state === 'running') C.suspend().catch(() => {});
@@ -101,6 +114,14 @@
     organ: 3,
     boo: 2,
     whistle: 1.2,
+    crack: 4,
+    gulp: 6,
+    burp: 4,
+    splat: 5,
+    whoosh: 4,
+    zip: 4,
+    clink: 4,
+    cough: 4,
   };
   let G = 1;
   function tone(f, t, o = {}) {
@@ -283,6 +304,33 @@
         tone(470, 0.3, { to: 200, v: 0.2, type: 'sawtooth', at: a + 0.25, atk: 0.015, vib: 24 });
         tone(235, 0.3, { to: 100, v: 0.12, type: 'square', at: a + 0.25, atk: 0.015, vib: 24 });
       }
+    },
+    crack: () => {
+      hiss(0.03, { f: 3800, v: 0.5 });
+      tone(1500, 0.03, { to: 700, v: 0.12 });
+      hiss(0.45, { f: 6500, to: 3500, v: 0.16, at: now() + 0.05 });
+    },
+    gulp: () => {
+      tone(190, 0.09, { to: 330, v: 0.24, type: 'sine' });
+      tone(300, 0.08, { to: 150, v: 0.16, type: 'sine', at: now() + 0.1 });
+    },
+    burp: () => {
+      const f = 85 + Math.random() * 40;
+      tone(f, 0.5, { to: f * 0.72, v: 0.22, type: 'sawtooth', atk: 0.03, vib: 27 });
+      hiss(0.42, { f: 420, to: 260, v: 0.2, q: 2 });
+    },
+    splat: () => {
+      hiss(0.06, { f: 1300, to: 500, v: 0.5 });
+      tone(170, 0.08, { to: 80, v: 0.3, type: 'triangle' });
+    },
+    whoosh: (v) => hiss(0.16, { f: 700, to: 2300, v: 0.16 * v, q: 2 }),
+    zip: () => hiss(0.3, { f: 1800, to: 4600, v: 0.12, q: 5 }),
+    clink: () => {
+      tone(2300, 0.09, { v: 0.08, type: 'triangle' });
+      tone(3300, 0.06, { v: 0.05, type: 'triangle', at: now() + 0.03 });
+    },
+    cough: () => {
+      for (const k of [0, 0.2]) hiss(0.12, { f: 800, to: 400, v: 0.42, q: 1.4, at: now() + k });
     },
     tick: () => tone(1000, 0.04, { v: 0.14 }),
     perfect: () => {

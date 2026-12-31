@@ -29,6 +29,7 @@
   /* ---------- scenes behind the menus ---------- */
   function setScene(s) {
     if (scene && scene.destroy) scene.destroy();
+    $('room').hidden = true;
     scene = s;
   }
   function attract() {
@@ -104,6 +105,7 @@
           cupstart: 'cups',
           cup: 'cups',
           post: (result || {}).next,
+          room: 'post',
         }[s];
       if (s === 'title') return [r];
       const a = { roster: { id: p.tid }, player: { id: p.id, tid: p.lg ? '' : p.tid, lg: p.lg } }[to];
@@ -117,7 +119,7 @@
       t = (id) => D.byId[id] && M.open(D.byId[id]) && team(id),
       has = (t) => t && t.players.some((x) => x.id === p.id);
     if (!Object.hasOwn(SCR, s)) return false;
-    if (s === 'post') return !!result;
+    if (s === 'post' || s === 'room') return !!result;
     if (s === 'hub') return !!L;
     if (s === 'pregame') return !!(L && !L.over && !L.event);
     if (s === 'cup') return !!M.s.cup;
@@ -148,7 +150,7 @@
     const b = panel().querySelector('.bd');
     if (b && !same) b.scrollTop = 0;
     if (INPUT.lastKind !== 'touch' && !same) {
-      const f = panel().querySelector('[data-first],.btn.red,.btn');
+      const f = panel().querySelector('[data-first]') || panel().querySelector('.btn.red,.btn');
       if (f) f.focus({ preventScroll: true });
     }
   }
@@ -234,7 +236,8 @@
     if (n === 'help') {
       NAV.set(NAV.want.slice(0, -1));
       pauseMenu();
-    } else if (n === 'pause') resume();
+    } else if (n === 'game') leaveGame();
+    else if (n === 'pause') resume();
     else if (n === 'break') intermission.next();
     else closeModal();
   }
@@ -604,9 +607,48 @@
           })
           .join(
             '',
-          )}</div>${p.notes && p.notes.length ? `<h3>Around the club</h3><ul class="notes">${p.notes.map((n) => `<li>${esc(n)}</li>`).join('')}</ul>` : ''}<h3>Three stars</h3><div class="stars">${r.stars.map((x) => `<div class="star">${face(x.p, r.t[x.team])}<span><b>${x.p.num} ${esc(x.p.name)}</b><small>${x.line}</small></span></div>`).join('')}</div><h3>Goals</h3>${r.goals.length ? `<table>${r.goals.map((g) => `<tr><td><span class="t">${img(r.t[g.team], 1)}${esc(g.who)}</span></td><td>${g.when}</td></tr>`).join('')}</table>` : '<p class="sub">None. Goalies everywhere rejoice.</p>'}</div><div class="ft">${p.again ? '<button class="btn out" data-act="playquick">Rematch</button>' : ''}<button class="btn red" data-act="postdone" data-first>Carry on</button></div>`;
+          )}</div><div class="menu lkgo"><button class="btn" data-act="go" data-id="room">Locker room<small>Beers, banter, tape balls</small></button></div>${p.notes && p.notes.length ? `<h3>Around the club</h3><ul class="notes">${p.notes.map((n) => `<li>${esc(n)}</li>`).join('')}</ul>` : ''}<h3>Three stars</h3><div class="stars">${r.stars.map((x) => `<div class="star">${face(x.p, r.t[x.team])}<span><b>${x.p.num} ${esc(x.p.name)}</b><small>${x.line}</small></span></div>`).join('')}</div><h3>Goals</h3>${r.goals.length ? `<table>${r.goals.map((g) => `<tr><td><span class="t">${img(r.t[g.team], 1)}${esc(g.who)}</span></td><td>${g.when}</td></tr>`).join('')}</table>` : '<p class="sub">None. Goalies everywhere rejoice.</p>'}</div><div class="ft">${p.again ? '<button class="btn out" data-act="playquick">Rematch</button>' : ''}<button class="btn red" data-act="postdone" data-first>Carry on</button></div>`;
       },
       scene: (p) => show(p.r.t[p.r.s[0] > p.r.s[1] ? 0 : 1]),
+    },
+
+    // Optional, after a game: see locker.js
+    room: {
+      view: 'room',
+      html: () =>
+        hd('Locker room', result.r.s[0] > result.r.s[1] ? 'After the win' : 'After the loss') +
+        '<div class="lkbar" id="lkbar"></div>',
+      scene: () => {
+        const t = result.r.t[0];
+        if (!result.who) {
+          // everyone gets a turn before anyone gets a second; yours comes last
+          const L = t.lines.map((i) => t.players[i]).concat([t.players[t.goalie]]),
+            k = (p) => (p.id === 'did80' ? 1e12 : D.hash('beer' + p.id));
+          L.sort((a, b) => k(a) - k(b));
+          result.who = L[(M.s.shout || 0) % L.length].id;
+          M.s.shout = (M.s.shout || 0) + 1;
+          M.save();
+          keepResult(result);
+        }
+        setScene(null);
+        const b = $('room');
+        stage.resize();
+        setScene(
+          new LOCKER.Locker({
+            stage,
+            res: result.r,
+            who: result.who,
+            box: b,
+            bar: $('lkbar'),
+            best: M.s.room,
+            onBest: (k, v) => {
+              M.s.room[k] = v;
+              M.save();
+            },
+          }),
+        );
+        b.hidden = false;
+      },
     },
 
     trophies: {
@@ -961,6 +1003,11 @@
     const next = after(c);
     go('post', { r, notes, two: c.two, again: c.mode === 'quick', next }, { under: up(enc(next)) });
   }
+  // A game inside the locker room is one step deeper, so back stops the game and stays in the room.
+  function leaveGame() {
+    closeModal();
+    if (scene instanceof LOCKER.Locker) scene.stop();
+  }
   const after = (c) => ({ league: 'hub', cup: 'cup', quick: 'quick' })[c.mode] || 'title';
   function pause() {
     if (!playing() || !scene || !$('modal').hidden) {
@@ -1184,6 +1231,13 @@
       go('cups', {}, { under: ['#/'] });
     },
     postdone: back,
+    rm: (d) => {
+      if (!(scene instanceof LOCKER.Locker)) return;
+      if (d.id === 'home') land(bare(NAV.want).filter((r) => !['room', 'post'].includes(dec(r)[0])));
+      else if (d.id === 'done') leaveGame();
+      else if (d.id === 'round') scene.allBeers();
+      else if (scene.start(d.id)) NAV.set([...bare(NAV.want), '#/room/game']);
+    },
     pause,
     resume,
     quit: () => {
@@ -1310,6 +1364,11 @@
         b: b(1),
       };
     const hit = (k) => s[k] && !gpOld[k];
+    if (scene instanceof LOCKER.Locker && scene.pad(s, gpOld)) {
+      if (hit('b')) back();
+      gpOld = s;
+      return;
+    }
     if (hit('d') || hit('r')) nav(1);
     if (hit('u') || hit('l')) nav(-1);
     if (hit('a') && document.activeElement && document.activeElement !== body) document.activeElement.click();

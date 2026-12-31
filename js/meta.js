@@ -18,6 +18,8 @@
     unlocked: [],
     rec: { w: 0, l: 0, gf: 0, ga: 0 },
     learned: false,
+    shout: 0, // games with a visit to the locker room, so everyone takes a turn at bringing the beers
+    room: {}, // best scores in there
     last: { a: 'did', b: 'sin', v: 'barn' },
   });
   const M = (root.META = { s: fresh(), cloud: null });

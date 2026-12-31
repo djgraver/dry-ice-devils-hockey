@@ -2,6 +2,14 @@
 
 The version number is a simple count, kept in `js/data.js` and shown on the title screen.
 
+## Version 9, 31 December 2026
+
+- Locker room after every game, if you want it: the button is on the full-time screen. Leave whenever you like.
+- The team gets changed, drinks, talks about the game that was just played, then heads home one at a time with a wave or a goodbye. Josh doesn't say much.
+- Someone different brings the beers each game and hands them round. When it is your turn, tap people to throw them one.
+- Tape balls: tap people to throw, hold Duck when one winds up at you. Extra points for getting in first or hitting a runner.
+- Chug-off: hold to tip the can and keep the marker in the green. Josh is the one to beat.
+
 ## Version 8, 30 December 2026
 
 - Works with no internet. After one visit the whole game is on the device and starts from there, on a slow connection too. It can be put on the home screen.

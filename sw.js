@@ -2,7 +2,7 @@
 // there, never from the network. V must match VERSION in js/data.js, and FILES must list every file the page uses:
 // one wrong path stops the whole install. `node tools/offline-files.js` checks both.
 'use strict';
-const V = 8,
+const V = 9,
   PREFIX = 'dry-ice-devils-app-v', // other games on the same github.io address share this storage, so say whose it is
   CACHE = PREFIX + V,
   WAIT = 3000;
@@ -22,6 +22,8 @@ const FILES = [
   'js/audio.js',
   'js/input.js',
   'js/match.js',
+  'js/banter.js',
+  'js/locker.js',
   'js/nav.js',
   'js/ui.js',
   'js/offline.js',

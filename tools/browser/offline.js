@@ -360,6 +360,17 @@ const serve = (port = 0) =>
     await p.reload();
     await title();
     await is('  reload keeps the result', 'post');
+    await act('go', 'room');
+    await is('locker room', 'room');
+    await p.reload();
+    await title();
+    await is('  reload stays in there', 'room');
+    await act('rm', 'tape');
+    await is('  a game in there is one step deeper', 'room', '', '#/room/game');
+    await back();
+    await is('  back stops the game', 'room', '', '#/room');
+    await back();
+    await is('  back again, to the result', 'post');
     await act('playquick');
     await is('  rematch', 'play');
     await end();

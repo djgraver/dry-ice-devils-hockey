@@ -7,6 +7,7 @@ Play it at https://djgraver.github.io/dry-ice-devils-hockey/. After one visit it
 - Quick games on four rinks, a beer league season with a shop and finals, four tournaments, and two players on one screen
 - Three periods, face-offs, passing, shooting, dekes, picks, bursts, fire, changes on the fly, penalties. No hitting: inline is non-contact
 - A power move for every player, set off from that player's own spot on the rink
+- A locker room after the game: beers, banter, a tape ball fight and a chug-off. Optional, and you can leave any time
 - Replays from two angles, and nine goal celebrations
 
 Teams other than the Dry Ice Devils have made-up players, and all faces are made up.
@@ -47,6 +48,7 @@ Progress is saved in the browser you play in.
 | `js/audio.js` | Sound, all made in code |
 | `js/input.js` | Touch, keyboard and gamepad |
 | `js/meta.js` | Saves, the league and the cups |
+| `js/locker.js`, `js/banter.js` | The locker room after a game, and what people say in it |
 | `js/ui.js` | Menus, and which screen each address shows |
 | `js/nav.js` | Keeps the browser's back and forward history in line with the menus |
 | `js/offline.js`, `sw.js` | The offline copy and the update button |

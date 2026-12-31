@@ -1551,3 +1551,295 @@ body[data-view='play'] #update {
   color: var(--mute);
   text-align: center;
 }
+
+/* the locker room after a game: a big picture, a few buttons, speech bubbles on top */
+.lkgo {
+  margin: 14px 0 4px;
+}
+body[data-view='room'] {
+  grid-template: 's' minmax(0, 1fr) 'p' auto/100%;
+}
+.lkbar {
+  padding: 10px 16px 14px;
+  display: grid;
+  gap: 10px;
+  min-height: 134px;
+  align-content: start;
+  touch-action: none;
+}
+.lkbar .btn {
+  padding-inline: 8px;
+  font-size: 19px;
+}
+.lkbar .lkhold {
+  flex: 2.4;
+  min-height: 62px;
+  font-size: 24px;
+  touch-action: none;
+}
+@media (min-aspect-ratio: 1/1) {
+  body[data-view='room'] {
+    grid-template: 's p' 100% / minmax(0, 1fr) minmax(280px, 32%);
+  }
+  .lkbar {
+    flex: 1;
+  }
+  .lkbar .row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .lkbar .btn,
+  .lkbar .lkhold {
+    flex: none;
+  }
+}
+.lkhold.dn {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 #0006;
+}
+.lkmsg {
+  font-size: 15px;
+  line-height: 1.25;
+  min-height: 38px;
+}
+#room {
+  position: relative;
+  grid-area: s;
+  overflow: hidden;
+  z-index: 5;
+  touch-action: none;
+  cursor: pointer;
+}
+.lkbub {
+  position: absolute;
+  left: 0;
+  top: 0;
+  max-width: min(58%, 250px);
+  width: max-content;
+  background: #fff;
+  border: 2px solid var(--ink);
+  border-radius: 4px;
+  padding: 4px 9px 5px;
+  font-weight: 700;
+  font-size: 15.5px;
+  line-height: 1.2;
+  pointer-events: none;
+}
+.lkbub b {
+  display: block;
+  font-size: 12.5px;
+  color: var(--red);
+}
+.lkbub::after {
+  content: '';
+  position: absolute;
+  left: var(--t, 50%);
+  bottom: -8px;
+  width: 12px;
+  height: 12px;
+  margin-left: -6px;
+  background: #fff;
+  border: solid var(--ink);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+.lkfade {
+  position: absolute;
+  inset: 0;
+  background: #17181c;
+  opacity: 0;
+  transition: opacity 0.17s;
+  pointer-events: none;
+  z-index: 3;
+}
+.lkfade.on {
+  opacity: 1;
+}
+.lkhud {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  color: #fff;
+  z-index: 2;
+}
+.lkscore {
+  position: absolute;
+  top: calc(8px + var(--st));
+  left: 50%;
+  transform: translateX(-50%);
+  display: grid;
+  grid-template-columns: repeat(3, 74px);
+  text-align: center;
+  background: var(--ink);
+  border: 2px solid #fff;
+  border-radius: 4px;
+  padding: 3px 0 4px;
+}
+.lkscore small {
+  display: block;
+  font-size: 12.5px;
+  line-height: 1.1;
+}
+.lkscore b {
+  font: 400 26px/1 var(--disp);
+}
+.lkbig {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 32%;
+  text-align: center;
+  font: 400 88px/1 var(--disp);
+  text-shadow:
+    3px 3px 0 var(--ink),
+    -2px -2px 0 var(--ink),
+    2px -2px 0 var(--ink),
+    -2px 2px 0 var(--ink);
+}
+.lksel {
+  position: absolute;
+  width: 0;
+  height: 0;
+  border: 11px solid transparent;
+  border-top: 15px solid var(--kick);
+  border-bottom: 0;
+  transform: translate(-50%, -100%);
+}
+.lkpop {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  font: 400 24px/1 var(--disp);
+  color: #fff;
+  white-space: nowrap;
+  pointer-events: none;
+  z-index: 2;
+  text-shadow:
+    2px 2px 0 var(--ink),
+    -1px -1px 0 var(--ink),
+    1px -1px 0 var(--ink),
+    -1px 1px 0 var(--ink);
+  animation: lkp 0.8s steps(8) forwards;
+}
+.lkpop.hot {
+  color: #ffe04a;
+}
+.lkpop.warn {
+  color: #ff8f78;
+  font-size: 34px;
+}
+@keyframes lkp {
+  to {
+    margin-top: -34px;
+  }
+}
+.lksplat {
+  position: absolute;
+  width: 170px;
+  height: 170px;
+  margin: -85px 0 0 -85px;
+  background: #eceae0;
+  clip-path: polygon(
+    50% 4%,
+    66% 14%,
+    86% 12%,
+    88% 34%,
+    98% 52%,
+    86% 68%,
+    82% 88%,
+    60% 86%,
+    44% 97%,
+    32% 84%,
+    12% 84%,
+    14% 62%,
+    3% 46%,
+    16% 32%,
+    18% 12%,
+    36% 16%
+  );
+  box-shadow: inset 0 0 0 100px #0000;
+  background-image: repeating-linear-gradient(35deg, #0000 0 17px, #0002 17px 20px);
+  pointer-events: none;
+  animation: lks 0.9s steps(9) forwards;
+}
+@keyframes lks {
+  0% {
+    transform: scale(0.4);
+  }
+  12%,
+  60% {
+    transform: none;
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(70px);
+    opacity: 0;
+  }
+}
+.lkrace {
+  position: absolute;
+  top: calc(8px + var(--st));
+  left: 10px;
+  right: 10px;
+  max-width: 420px;
+  background: #17181ce6;
+  border: 2px solid #fff;
+  border-radius: 4px;
+  padding: 6px 10px;
+  display: grid;
+  gap: 5px;
+}
+.lkrace div {
+  display: grid;
+  grid-template-columns: 62px 1fr 30px;
+  gap: 8px;
+  align-items: center;
+  font-weight: 700;
+  font-size: 14px;
+  line-height: 1;
+}
+.lkrace i {
+  height: 11px;
+  background: #3a3b42;
+}
+.lkrace u {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: #e8b91f;
+}
+.lkrace .me u {
+  background: var(--red);
+}
+.lkrace em {
+  font: 400 15px/1 var(--disp);
+}
+.lkgauge {
+  position: absolute;
+  right: 14px;
+  bottom: 14px;
+  width: 38px;
+  height: min(46%, 270px);
+  background: var(--ink);
+  border: 3px solid #fff;
+}
+.lkgauge b {
+  position: absolute;
+  left: 0;
+  right: 0;
+  background: #1f7d3b;
+}
+.lkgauge.ok b {
+  background: #45d168;
+}
+.lkgauge u {
+  position: absolute;
+  left: -9px;
+  right: -9px;
+  height: 8px;
+  margin-bottom: -4px;
+  background: #ffe04a;
+  border: 2px solid var(--ink);
+}
+.lkgauge.bad {
+  border-color: #ff5a3c;
+}
